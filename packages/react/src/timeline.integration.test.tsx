@@ -1,0 +1,65 @@
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { MotionProvider } from "./motion-provider.js";
+import { Timeline } from "./timeline.js";
+import type { TimelineSetup } from "./use-timeline.js";
+
+const setup: TimelineSetup = ({ timeline }) => {
+  timeline
+    .label("enter", 0)
+    .add("[data-timeline-target]", { duration: 120, opacity: [0, 1] }, "enter");
+
+  return undefined;
+};
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("Timeline integration", () => {
+  it("seeks a scoped timeline and restores existing styles when unmounted", () => {
+    const view = render(
+      <Timeline autoplay={false} setup={setup}>
+        {({ seek }) => (
+          <>
+            <span data-timeline-target="" style={{ opacity: 0.8 }}>
+              Target
+            </span>
+            <button
+              onClick={() => {
+                seek(120);
+              }}
+              type="button"
+            >
+              Complete
+            </button>
+          </>
+        )}
+      </Timeline>,
+    );
+    const target = view.getByText("Target");
+
+    fireEvent.click(view.getByRole("button", { name: "Complete" }));
+
+    expect(target.style.opacity).toBe("1");
+
+    view.unmount();
+
+    expect(target.style.opacity).toBe("0.8");
+  });
+
+  it("applies the completed state immediately under reduced motion", () => {
+    const view = render(
+      <MotionProvider reducedMotion="always">
+        <Timeline setup={setup}>
+          <span data-timeline-target="" style={{ opacity: 0.8 }}>
+            Target
+          </span>
+        </Timeline>
+      </MotionProvider>,
+    );
+
+    expect(view.getByText("Target").style.opacity).toBe("1");
+  });
+});

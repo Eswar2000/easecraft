@@ -26,7 +26,7 @@ Easecraft will use unscoped npm package names.
 | [`easecraft-registry`](https://www.npmjs.com/package/easecraft-registry) | Typed metadata and copyable component source | Published |
 | `easecraft-cli` | Post-MVP registry CLI | Planned |
 
-The Vite fixture consumes `MotionProvider`, `Motion`, `Presence`, `Stagger`, `TextReveal`, `NumberTicker`, `StaggeredList`, `AnimatedTabs`, `AnimatedAccordion`, `MotionDialog`, `ToastStack`, `FilterGrid`, and `ScrollReveal` through the public workspace export as an external application would.
+The Vite fixture consumes `MotionProvider`, `Motion`, `Presence`, `Stagger`, `Timeline`, `TextReveal`, `NumberTicker`, `StaggeredList`, `AnimatedTabs`, `AnimatedAccordion`, `MotionDialog`, `ToastStack`, `FilterGrid`, and `ScrollReveal` through the public workspace export as an external application would.
 
 ## Development
 
@@ -68,7 +68,7 @@ The proposed first release includes five foundations, five hooks, and nine high-
 
 `TextReveal`, `NumberTicker`, `StaggeredList`, `AnimatedTabs`, `AnimatedAccordion`, `MotionDialog`, `ToastStack`, `FilterGrid`, and `ScrollReveal` are completed vertical slices, proving the package API, Anime.js lifecycle integration, reduced-motion behavior, accessible output, documentation, tests, and consumer build.
 
-The `Stagger` foundation is also implemented with bounded forward and reverse child sequencing, scoped cleanup, and an immediate reduced-motion fallback. The playground now covers all nine planned components with the same validated controls, templates, persistence, and sharing workflow. CI reproduces the full local quality gate and consumer build, while Vercel provides production and pull-request preview deployments. Immediate repository work is an automated OIDC release verification, followed by architecture decision records.
+The `Stagger` and `Timeline` foundations are also implemented with scoped cleanup and immediate reduced-motion fallbacks. Timeline adds named steps plus stable play, pause, restart, reverse, and seek controls through both a component and hook API. The playground covers all nine planned components with the same validated controls, templates, persistence, and sharing workflow. CI reproduces the full local quality gate and consumer build, while Vercel provides production and pull-request preview deployments. The next release will verify automated OIDC publication; remaining Version 1 foundation work is focused on `usePresence` and `useScrollProgress`.
 
 ## Principles
 

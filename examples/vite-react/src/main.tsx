@@ -11,12 +11,14 @@ import {
   Stagger,
   StaggeredList,
   TextReveal,
+  Timeline,
   ToastStack,
   useAnime,
   useMotionConfig,
   type AnimeSetup,
   type FilterGridFilter,
   type PresenceRenderProps,
+  type TimelineSetup,
   type ToastStackItem,
 } from "easecraft";
 import { StrictMode, useCallback, useState } from "react";
@@ -57,6 +59,40 @@ const consumerCatalogFilters = [
     value: "component",
   },
 ] satisfies readonly FilterGridFilter<ConsumerCatalogItem, ConsumerCatalogFilter>[];
+
+const consumerTimelineSetup: TimelineSetup = ({ timeline, tokens }) => {
+  timeline
+    .label("bars", 0)
+    .add(
+      "[data-consumer-timeline-step='one']",
+      {
+        duration: tokens.duration.fast,
+        ease: tokens.easing.enter,
+        scaleX: [0, 1],
+      },
+      "bars",
+    )
+    .add(
+      "[data-consumer-timeline-step='two']",
+      {
+        duration: tokens.duration.fast,
+        ease: tokens.easing.enter,
+        scaleX: [0, 1],
+      },
+      "bars+=80",
+    )
+    .add(
+      "[data-consumer-timeline-step='three']",
+      {
+        duration: tokens.duration.normal,
+        ease: tokens.easing.enter,
+        scaleX: [0, 1],
+      },
+      "bars+=160",
+    );
+
+  return undefined;
+};
 
 interface FixtureProps {
   readonly reduceMotion: boolean;
@@ -170,11 +206,11 @@ function PresenceSpecimen({ complete, state }: PresenceRenderProps) {
           Viewport observer
         </ScrollReveal>
       </div>
-      <div className="timeline" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
+      <Timeline className="timeline" aria-hidden="true" setup={consumerTimelineSetup}>
+        <span data-consumer-timeline-step="one" />
+        <span data-consumer-timeline-step="two" />
+        <span data-consumer-timeline-step="three" />
+      </Timeline>
     </Stagger>
   );
 }

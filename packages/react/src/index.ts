@@ -104,6 +104,12 @@ export {
   type TextRevealTagName,
 } from "./text-reveal.js";
 export {
+  Timeline,
+  type TimelineChildren,
+  type TimelineProps,
+  type TimelineTagName,
+} from "./timeline.js";
+export {
   ToastStack,
   type ToastStackAction,
   type ToastStackDismissReason,
@@ -123,6 +129,18 @@ export {
   type AnimeSetupContext,
   type AnimeTargetElement,
 } from "./use-anime.js";
+export {
+  useTimeline,
+  type TimelineAnimation,
+  type TimelineBuilder,
+  type TimelineControls,
+  type TimelinePosition,
+  type TimelineSetup,
+  type TimelineSetupContext,
+  type TimelineTarget,
+  type UseTimelineOptions,
+  type UseTimelineResult,
+} from "./use-timeline.js";
 export {
   defaultMotionTokens,
   resolveMotionTokens,

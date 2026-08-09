@@ -11,15 +11,17 @@ Every animated component also needs the same motion-token and reduced-motion con
 
 ## Decision
 
-Use `useAnime` as the primary React-to-Anime.js integration boundary.
+Use `useAnime` and `useTimeline` as the React-to-Anime.js integration boundaries. `useAnime` owns individual animations; `useTimeline` owns ordered, named steps and playback controls without exposing its Anime.js instance.
 
-The hook must:
+Both hooks must:
 
 - Create animations only in an effect after its root element exists.
 - Create one Anime.js scope rooted at the element returned by the hook.
 - Give setup code scoped animation APIs, resolved motion tokens, and the current reduced-motion decision.
 - Recreate the scope when setup, tokens, or reduced-motion configuration changes.
 - Call `scope.revert()` during cleanup so animation instances and mutated styles are released together.
+
+`useTimeline` additionally exposes a constrained `add` and `label` builder plus stable `play`, `pause`, `restart`, `reverse`, and `seek` controls. Under reduced motion, autoplay and playback commands complete synchronously at their requested endpoint instead of running spatial transitions.
 
 Components may implement state machines for interruption, presence, focus, and completion behavior, but they must not duplicate global selector or lifecycle setup. Public component APIs do not expose internal Anime.js instances unless a future imperative contract explicitly requires one.
 

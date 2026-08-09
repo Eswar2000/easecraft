@@ -464,6 +464,10 @@ h2 {
   height: 7px;
 }
 
+.timeline span {
+  transform-origin: left center;
+}
+
 .timeline span:nth-child(1) {
   background: var(--signal);
 }

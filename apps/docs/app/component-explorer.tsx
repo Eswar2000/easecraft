@@ -294,6 +294,7 @@ export function ComponentExplorer() {
           <span>Easecraft</span>
         </a>
         <nav aria-label="Primary navigation">
+          <a href="/foundations/timeline">Foundations</a>
           <a href="#components">Components</a>
           <a href="/compositions">Compositions</a>
           <a href="/playground">Playground</a>
