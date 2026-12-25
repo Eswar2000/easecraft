@@ -7,6 +7,7 @@ import {
   isCompositionSlug,
 } from "easecraft-registry";
 
+import { SiteHeader } from "../../site-header";
 import { CompositionPreview } from "../composition-preview";
 import { CompositionDeliveryPanel } from "./composition-delivery-panel";
 import { getCompositionDeliverySources } from "./composition-source";
@@ -48,20 +49,7 @@ export default async function CompositionPage({ params }: CompositionPageProps) 
 
   return (
     <div className="site-shell">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="Easecraft component explorer">
-          <span className="brand-mark" aria-hidden="true">
-            E
-          </span>
-          <span>Easecraft</span>
-        </a>
-        <nav aria-label="Composition navigation">
-          <a href="/">Components</a>
-          <a href="/compositions">Compositions</a>
-          <a href="#delivery">Delivery</a>
-        </nav>
-        <span className="release-status">Implemented</span>
-      </header>
+      <SiteHeader page="composition" />
 
       <main className="composition-detail-main">
         <section className="component-detail-heading" aria-labelledby="composition-title">

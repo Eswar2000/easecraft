@@ -7,6 +7,7 @@ import {
 } from "easecraft-registry";
 import { useState } from "react";
 
+import { SiteHeader } from "../site-header";
 import { CompositionPreview } from "./composition-preview";
 
 const compositions = listCompositions();
@@ -22,23 +23,7 @@ export function CompositionExplorer() {
 
   return (
     <div className="site-shell" data-reduced-motion={reducedMotion}>
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="Easecraft component explorer">
-          <span className="brand-mark" aria-hidden="true">
-            E
-          </span>
-          <span>Easecraft</span>
-        </a>
-        <nav aria-label="Primary navigation">
-          <a href="/">Components</a>
-          <a aria-current="page" href="/compositions">
-            Compositions
-          </a>
-          <a href="/playground">Playground</a>
-          <a href="https://github.com/Eswar2000/easecraft">GitHub</a>
-        </nav>
-        <span className="release-status">Registry preview</span>
-      </header>
+      <SiteHeader page="compositions" />
 
       <main className="composition-main">
         <section className="explorer-heading" aria-labelledby="composition-page-title">

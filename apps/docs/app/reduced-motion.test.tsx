@@ -67,9 +67,9 @@ const listeners = new Set<() => void>();
 beforeEach(() => {
   systemReduced = false;
   listeners.clear();
-  vi.stubGlobal("matchMedia", () => ({
+  vi.stubGlobal("matchMedia", (query: string) => ({
     get matches() {
-      return systemReduced;
+      return query === "(prefers-reduced-motion: reduce)" && systemReduced;
     },
     addEventListener: (_event: string, listener: () => void) => listeners.add(listener),
     removeEventListener: (_event: string, listener: () => void) => listeners.delete(listener),

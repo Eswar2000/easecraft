@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { AnimatedTabsDemo } from "./animated-tabs-demo";
 
@@ -41,21 +42,7 @@ const apiRows = [
 export default function AnimatedTabsPage() {
   return (
     <div className="site-shell">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="Easecraft component explorer">
-          <span className="brand-mark" aria-hidden="true">
-            E
-          </span>
-          <span>Easecraft</span>
-        </a>
-        <nav aria-label="Component navigation">
-          <a href="/#components">Components</a>
-          <a href="#delivery">Delivery</a>
-          <a href="#api">API</a>
-          <a href="#accessibility">Accessibility</a>
-        </nav>
-        <span className="release-status">Implemented</span>
-      </header>
+      <SiteHeader page="component" />
 
       <main className="component-detail-main">
         <section className="component-detail-heading" aria-labelledby="component-title">

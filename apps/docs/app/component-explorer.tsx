@@ -23,6 +23,8 @@ import {
 } from "easecraft-registry";
 import { useDeferredValue, useState } from "react";
 
+import { SiteHeader } from "./site-header";
+
 const categories = ["All", ...componentCategories] as const;
 const componentDemos = listComponents();
 
@@ -286,23 +288,7 @@ export function ComponentExplorer() {
 
   return (
     <div className="site-shell" data-reduced-motion={reducedMotion}>
-      <header className="site-header">
-        <a className="brand" href="#components" aria-label="Easecraft component explorer">
-          <span className="brand-mark" aria-hidden="true">
-            E
-          </span>
-          <span>Easecraft</span>
-        </a>
-        <nav aria-label="Primary navigation">
-          <a href="/foundations/timeline">Foundations</a>
-          <a href="#components">Components</a>
-          <a href="/compositions">Compositions</a>
-          <a href="/playground">Playground</a>
-          <a href="#motion-policy">Motion policy</a>
-          <a href="https://github.com/Eswar2000/easecraft">GitHub</a>
-        </nav>
-        <span className="release-status">Foundation preview</span>
-      </header>
+      <SiteHeader page="components" />
 
       <main>
         <section className="explorer-heading" id="components" aria-labelledby="page-title">
