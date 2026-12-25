@@ -4,6 +4,8 @@ import {
   createElement,
   forwardRef,
   useCallback,
+  useEffect,
+  useRef,
   type ComponentPropsWithoutRef,
   type ComponentRef,
   type ForwardedRef,
@@ -85,6 +87,12 @@ function TextRevealImplementation(
   forwardedRef: ForwardedRef<HTMLElement>,
 ) {
   const hostTag = as ?? "span";
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
   const setupAnimation = useCallback<AnimeSetup<HTMLElement>>(
     ({ animate, reducedMotion, root, tokens }) => {
       if (root.localName !== hostTag) {
@@ -94,14 +102,20 @@ function TextRevealImplementation(
       root.textContent = children;
 
       if (reducedMotion) {
-        animate(root, {
-          duration: tokens.duration.instant,
-          ease: "linear",
-          opacity: [0, 1],
-          ...(onComplete ? { onComplete } : {}),
-        });
+        if (!onCompleteRef.current) {
+          return undefined;
+        }
 
-        return undefined;
+        // Let cleanup cancel notifications from discarded Strict Mode setups.
+        let cancelled = false;
+        queueMicrotask(() => {
+          if (!cancelled) {
+            onCompleteRef.current?.();
+          }
+        });
+        return () => {
+          cancelled = true;
+        };
       }
 
       const splitter = createSplit(root, split);
@@ -123,7 +137,9 @@ function TextRevealImplementation(
           duration: resolvedDuration,
           ease: resolvedEasing,
           ...(opacity ? { opacity } : {}),
-          ...(onComplete ? { onComplete } : {}),
+          onComplete: () => {
+            onCompleteRef.current?.();
+          },
           ...(y ? { y } : {}),
         });
       });
@@ -134,18 +150,7 @@ function TextRevealImplementation(
         splitter.html = "";
       };
     },
-    [
-      children,
-      delay,
-      distance,
-      duration,
-      easing,
-      hostTag,
-      onComplete,
-      preset,
-      split,
-      staggerAmount,
-    ],
+    [children, delay, distance, duration, easing, hostTag, preset, split, staggerAmount],
   );
   const rootRef = useAnime(setupAnimation);
   const mergedRef = useCallback(

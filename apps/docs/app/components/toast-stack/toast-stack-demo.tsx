@@ -62,7 +62,7 @@ export function ToastStackDemo() {
   const queuedCount = Math.max(0, items.length - limit);
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="toast-demo" aria-label="Toast Stack interactive preview">
         <div className="toast-demo-controls">
           <span className="toast-demo-status" role="status" aria-live="polite">

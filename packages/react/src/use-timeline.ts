@@ -8,7 +8,7 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import type { MotionTokens } from "easecraft-tokens";
 
-import { useMotionConfig } from "./motion-provider.js";
+import { useMotionSnapshot } from "./motion-provider.js";
 import type { AnimeTargetElement } from "./use-anime.js";
 
 export type TimelinePosition = AnimeTimelinePosition;
@@ -77,9 +77,9 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
   const timelineRef = useRef<AnimeTimeline>(null);
   const timelineGenerationRef = useRef(0);
   const reducedMotionRef = useRef(false);
-  const { reducedMotion, tokens } = useMotionConfig();
+  const { reducedMotion, tokens } = useMotionSnapshot();
 
-  reducedMotionRef.current = reducedMotion;
+  reducedMotionRef.current = reducedMotion === true;
 
   const pause = useCallback(() => {
     timelineRef.current?.pause();
@@ -88,6 +88,9 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
     const timeline = timelineRef.current;
 
     if (reducedMotionRef.current) {
+      if (timeline?.reversed) {
+        timeline.alternate();
+      }
       timeline?.complete();
     } else {
       timeline?.play();
@@ -126,7 +129,7 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
   useEffect(() => {
     const root = rootRef.current;
 
-    if (!root) {
+    if (!root || reducedMotion === undefined) {
       return undefined;
     }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { MotionProvider } from "easecraft";
+import { MotionProvider, useReducedMotion } from "easecraft";
 import {
   AnimatedPricingComparison,
   type PricingPeriod,
@@ -423,12 +423,40 @@ const timelineSections = [
   },
 ] as const satisfies readonly ArticleTimelineSection[];
 
+function ArticleTimelinePreview() {
+  const reducedMotion = useReducedMotion();
+
+  return (
+    <ScrollDrivenArticleTimeline
+      activeRootMargin="-12% 0px -52% 0px"
+      articleClassName={
+        reducedMotion
+          ? "composition-timeline-article"
+          : "composition-timeline-article composition-timeline-article-smooth"
+      }
+      contentClassName="composition-timeline-content"
+      indexClassName="composition-timeline-index"
+      mediaClassName="composition-timeline-media"
+      navClassName="composition-timeline-nav"
+      navLinkClassName="composition-timeline-nav-link"
+      navListClassName="composition-timeline-nav-list"
+      revealRootMargin="0px 0px -8% 0px"
+      rootClassName="composition-timeline"
+      sectionClassName="composition-timeline-section"
+      sections={timelineSections}
+      statusClassName="composition-timeline-status"
+      summaryClassName="composition-timeline-summary"
+      titleClassName="composition-timeline-title"
+    />
+  );
+}
+
 interface CompositionPreviewProps {
   readonly reducedMotion?: boolean;
   readonly slug: CompositionSlug;
 }
 
-export function CompositionPreview({ reducedMotion = false, slug }: CompositionPreviewProps) {
+export function CompositionPreview({ reducedMotion, slug }: CompositionPreviewProps) {
   const [lastCommand, setLastCommand] = useState("No command selected");
   const [notifications, setNotifications] =
     useState<readonly NotificationCenterItem[]>(previewNotifications);
@@ -437,7 +465,9 @@ export function CompositionPreview({ reducedMotion = false, slug }: CompositionP
   const [selectedPricingPlan, setSelectedPricingPlan] = useState("No plan selected");
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider
+      reducedMotion={reducedMotion === undefined ? "system" : reducedMotion ? "always" : "never"}
+    >
       {slug === "command-palette" ? (
         <div className="composition-command-preview">
           <span className="composition-preview-index">01 / Keyboard surface</span>
@@ -641,23 +671,7 @@ export function CompositionPreview({ reducedMotion = false, slug }: CompositionP
           />
         </div>
       ) : (
-        <ScrollDrivenArticleTimeline
-          activeRootMargin="-12% 0px -52% 0px"
-          articleClassName="composition-timeline-article"
-          contentClassName="composition-timeline-content"
-          indexClassName="composition-timeline-index"
-          mediaClassName="composition-timeline-media"
-          navClassName="composition-timeline-nav"
-          navLinkClassName="composition-timeline-nav-link"
-          navListClassName="composition-timeline-nav-list"
-          revealRootMargin="0px 0px -8% 0px"
-          rootClassName="composition-timeline"
-          sectionClassName="composition-timeline-section"
-          sections={timelineSections}
-          statusClassName="composition-timeline-status"
-          summaryClassName="composition-timeline-summary"
-          titleClassName="composition-timeline-title"
-        />
+        <ArticleTimelinePreview />
       )}
     </MotionProvider>
   );

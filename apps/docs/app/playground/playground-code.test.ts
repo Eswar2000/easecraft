@@ -5,6 +5,19 @@ import { generatePlaygroundCode, getPlaygroundInstallCommand } from "./playgroun
 import { getDefaultPlaygroundState, parsePlaygroundState } from "./playground-state";
 
 describe("playground code generation", () => {
+  it.each(["package", "copy-source", "token-override"] as const)(
+    "preserves the system preference and explicit reduction in %s output",
+    (mode) => {
+      const state = getDefaultPlaygroundState("text-reveal");
+
+      expect(generatePlaygroundCode(state, mode)).toContain('reducedMotion="system"');
+      expect(generatePlaygroundCode({ ...state, reducedMotion: true }, mode)).toContain(
+        'reducedMotion="always"',
+      );
+      expect(generatePlaygroundCode(state, mode)).not.toContain('reducedMotion="never"');
+    },
+  );
+
   it("generates deterministic Text Reveal package code", () => {
     const code = generatePlaygroundCode(
       parsePlaygroundState({
@@ -17,7 +30,7 @@ describe("playground code generation", () => {
     );
 
     expect(code).toContain('import { MotionProvider, TextReveal } from "easecraft";');
-    expect(code).toContain('reducedMotion="never"');
+    expect(code).toContain('reducedMotion="system"');
     expect(code).toContain("delay={80}");
     expect(code).toContain("duration={640}");
     expect(code).toContain('split="characters"');

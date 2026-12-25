@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("easecraft", () => ({
+vi.mock("easecraft", async (importOriginal) => ({
   AnimatedAccordion: ({
     "aria-label": ariaLabel,
     children,
@@ -216,7 +216,31 @@ vi.mock("easecraft", () => ({
       createElement("strong", null, title),
       children,
     ),
-  MotionProvider: ({ children }: { children: ReactNode }) => children,
+  MotionProvider: ((actual: typeof import("easecraft")) => {
+    function MotionProbe() {
+      const config = actual.useMotionConfig();
+      return createElement("span", {
+        "data-motion-mode": config.reducedMotionMode,
+        "data-reduced-motion": config.reducedMotion,
+        "data-testid": "motion-probe",
+      });
+    }
+
+    return function MotionProvider({
+      children,
+      reducedMotion,
+    }: {
+      children: ReactNode;
+      reducedMotion: "system" | "always" | "never";
+    }) {
+      return (
+        <actual.MotionProvider reducedMotion={reducedMotion}>
+          <MotionProbe />
+          {children}
+        </actual.MotionProvider>
+      );
+    };
+  })(await importOriginal<typeof import("easecraft")>()),
   NumberTicker: ({
     announce,
     className,
@@ -364,9 +388,38 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   writeText.mockReset();
+  vi.unstubAllGlobals();
 });
 
 describe("PlaygroundWorkbench", () => {
+  it.each([false, true])(
+    "follows system motion %s and preserves the simulation setting",
+    async (systemReduced) => {
+      vi.stubGlobal("matchMedia", () => ({
+        matches: systemReduced,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      const view = render(createElement(PlaygroundWorkbench));
+      const probe = view.getByTestId("motion-probe");
+      const toggle = view.getByRole("checkbox", { name: "Simulate reduced motion" });
+
+      expect(probe.getAttribute("data-motion-mode")).toBe("system");
+      expect(probe.getAttribute("data-reduced-motion")).toBe(String(systemReduced));
+      fireEvent.click(toggle);
+      expect(probe.getAttribute("data-motion-mode")).toBe("always");
+      expect(probe.getAttribute("data-reduced-motion")).toBe("true");
+      await waitFor(() => {
+        expect(
+          decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
+        ).toMatchObject({ reducedMotion: true });
+      });
+      fireEvent.click(toggle);
+      expect(probe.getAttribute("data-motion-mode")).toBe("system");
+      expect(probe.getAttribute("data-reduced-motion")).toBe(String(systemReduced));
+    },
+  );
+
   it("switches components and removes controls unsupported by Motion Dialog", () => {
     const view = render(createElement(PlaygroundWorkbench));
 

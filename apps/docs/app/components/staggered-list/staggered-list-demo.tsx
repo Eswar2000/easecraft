@@ -26,7 +26,7 @@ export function StaggeredListDemo() {
   const [reducedMotion, setReducedMotion] = useState(false);
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="list-demo" aria-label="Staggered List interactive preview">
         <div className="list-demo-controls">
           <span className="list-demo-count" role="status" aria-live="polite">

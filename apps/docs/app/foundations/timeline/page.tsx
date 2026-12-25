@@ -43,7 +43,7 @@ const apiRows = [
 ] as const;
 
 const controlRows = [
-  ["play", "Continue or start playback"],
+  ["play", "Start or resume forward playback"],
   ["pause", "Pause at the current time"],
   ["restart", "Return to the beginning and play"],
   ["reverse", "Toggle direction and play"],

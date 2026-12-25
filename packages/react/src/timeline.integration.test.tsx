@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MotionProvider } from "./motion-provider.js";
 import { Timeline } from "./timeline.js";
@@ -15,6 +15,7 @@ const setup: TimelineSetup = ({ timeline }) => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Timeline integration", () => {
@@ -61,5 +62,37 @@ describe("Timeline integration", () => {
     );
 
     expect(view.getByText("Target").style.opacity).toBe("1");
+  });
+
+  it("completes autoplay, reverse and forward playback at their reduced-motion endpoints", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const view = render(
+      <MotionProvider>
+        <Timeline setup={setup}>
+          {({ play, reverse }) => (
+            <>
+              <span data-timeline-target="">Target</span>
+              <button type="button" onClick={reverse}>
+                Reverse
+              </button>
+              <button type="button" onClick={play}>
+                Play
+              </button>
+            </>
+          )}
+        </Timeline>
+      </MotionProvider>,
+    );
+    const target = view.getByText("Target");
+
+    expect(target.style.opacity).toBe("1");
+    fireEvent.click(view.getByRole("button", { name: "Reverse" }));
+    expect(target.style.opacity).toBe("0");
+    fireEvent.click(view.getByRole("button", { name: "Play" }));
+    expect(target.style.opacity).toBe("1");
   });
 });

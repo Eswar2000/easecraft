@@ -63,14 +63,6 @@ function subscribeToSystemReducedMotion(onStoreChange: () => void): () => void {
   };
 }
 
-function useSystemReducedMotion(enabled: boolean): boolean {
-  return useSyncExternalStore(
-    enabled ? subscribeToSystemReducedMotion : subscribeToNothing,
-    enabled ? getSystemReducedMotion : getNonReducedMotion,
-    getNonReducedMotion,
-  );
-}
-
 export function MotionProvider({
   children,
   reducedMotion = "system",
@@ -85,19 +77,30 @@ export function MotionProvider({
   return <MotionContext.Provider value={contextValue}>{children}</MotionContext.Provider>;
 }
 
-export function useMotionConfig(): MotionConfig {
+export function useMotionSnapshot() {
   const contextValue = useContext(MotionContext);
   const reducedMotionMode = contextValue?.reducedMotionMode ?? "system";
-  const systemReducedMotion = useSystemReducedMotion(reducedMotionMode === "system");
+  const system = reducedMotionMode === "system";
+  // Animation effects must distinguish hydration from a real no-preference snapshot.
+  const systemReducedMotion = useSyncExternalStore<boolean | undefined>(
+    system ? subscribeToSystemReducedMotion : subscribeToNothing,
+    system ? getSystemReducedMotion : getNonReducedMotion,
+    system ? () => undefined : getNonReducedMotion,
+  );
+
+  return {
+    reducedMotion: system ? systemReducedMotion : reducedMotionMode === "always",
+    reducedMotionMode,
+    tokens: contextValue?.tokens ?? defaultMotionTokens,
+  };
+}
+
+export function useMotionConfig(): MotionConfig {
+  const { reducedMotion = false, reducedMotionMode, tokens } = useMotionSnapshot();
 
   return useMemo(
-    () => ({
-      reducedMotion:
-        reducedMotionMode === "always" || (reducedMotionMode === "system" && systemReducedMotion),
-      reducedMotionMode,
-      tokens: contextValue?.tokens ?? defaultMotionTokens,
-    }),
-    [contextValue?.tokens, reducedMotionMode, systemReducedMotion],
+    () => ({ reducedMotion, reducedMotionMode, tokens }),
+    [reducedMotion, reducedMotionMode, tokens],
   );
 }
 

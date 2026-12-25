@@ -100,7 +100,7 @@ export function AnimatedAccordionDemo() {
   }
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="accordion-demo" aria-label="Animated Accordion interactive preview">
         <div className="accordion-demo-controls">
           <fieldset className="accordion-control-group">
@@ -153,7 +153,7 @@ export function AnimatedAccordionDemo() {
             <dl>
               <div>
                 <dt>Motion</dt>
-                <dd>{reducedMotion ? "Reduced" : "Enabled"}</dd>
+                <dd>{reducedMotion ? "Reduced" : "System preference"}</dd>
               </div>
               <div>
                 <dt>Panels</dt>

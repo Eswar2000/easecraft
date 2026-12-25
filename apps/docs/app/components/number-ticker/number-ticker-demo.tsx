@@ -11,7 +11,7 @@ export function NumberTickerDemo() {
   const [value, setValue] = useState(12480);
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="number-demo" aria-label="Number Ticker interactive preview">
         <div className="number-demo-controls">
           <label className="number-control-field">

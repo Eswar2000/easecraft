@@ -95,7 +95,10 @@ export function CompositionExplorer() {
                 <span data-status="Implemented">Implemented</span>
               </div>
               <div className="composition-preview-frame">
-                <CompositionPreview reducedMotion={reducedMotion} slug={composition.slug} />
+                <CompositionPreview
+                  {...(reducedMotion ? { reducedMotion: true } : {})}
+                  slug={composition.slug}
+                />
               </div>
               <div className="composition-card-copy">
                 <div>

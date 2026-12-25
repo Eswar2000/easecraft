@@ -41,7 +41,7 @@ export function ScrollRevealDemo() {
   }
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="scroll-demo" aria-label="Scroll Reveal interactive preview">
         <div className="scroll-demo-controls">
           <span className="scroll-demo-status" role="status" aria-live="polite">

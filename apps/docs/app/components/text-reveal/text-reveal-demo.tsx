@@ -11,7 +11,7 @@ export function TextRevealDemo() {
   const [split, setSplit] = useState<TextRevealSplit>("words");
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="text-demo" aria-label="Text Reveal interactive preview">
         <div className="text-demo-controls">
           <div className="segmented-control" role="group" aria-label="Split text by">

@@ -64,7 +64,7 @@ export function FilterGridDemo() {
   const [value, setValue] = useState<GalleryFilter>("all");
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="filter-demo" aria-label="Filter Grid interactive preview">
         <div className="filter-demo-toolbar">
           <span className="filter-demo-mode">Controlled / {value}</span>

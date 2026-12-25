@@ -21,8 +21,8 @@ const componentExportNames = {
   "toast-stack": "ToastStack",
 } as const satisfies Readonly<Record<PlaygroundComponent, string>>;
 
-function reducedMotionMode(state: PlaygroundState): "always" | "never" {
-  return state.reducedMotion ? "always" : "never";
+function reducedMotionMode(state: PlaygroundState): "always" | "system" {
+  return state.reducedMotion ? "always" : "system";
 }
 
 function localImportPath(file: CopySourceFile): string {

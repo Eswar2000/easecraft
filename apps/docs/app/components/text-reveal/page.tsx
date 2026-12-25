@@ -24,7 +24,12 @@ const apiRows = [
   ["stagger", "stagger token | number", '"normal"', "Delay between units"],
   ["easing", "easing token | string", '"enter"', "Anime.js easing"],
   ["delay", "number", "0", "Initial delay in ms"],
-  ["onComplete", "() => void", "none", "Completion notification"],
+  [
+    "onComplete",
+    "() => void",
+    "none",
+    "Notifies once per reveal, without waiting for a frame in reduced motion",
+  ],
 ] as const;
 
 export default function TextRevealPage() {
@@ -119,7 +124,7 @@ export default function TextRevealPage() {
             </div>
             <div>
               <dt>Reduced motion</dt>
-              <dd>Skips text splitting and uses a short opacity-only transition.</dd>
+              <dd>Shows the complete text immediately without splitting or animation.</dd>
             </div>
             <div>
               <dt>Server rendering</dt>
