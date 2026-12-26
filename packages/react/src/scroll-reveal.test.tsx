@@ -1,4 +1,4 @@
-import { createRef } from "react";
+import { createRef, StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,44 +23,32 @@ vi.mock("animejs/scope", () => ({
 import { MotionProvider } from "./motion-provider.js";
 import { ScrollReveal } from "./scroll-reveal.js";
 
-interface ObserverInstance {
-  callback: IntersectionObserverCallback;
-  disconnect: ReturnType<typeof vi.fn>;
-  observe: ReturnType<typeof vi.fn>;
-  options: IntersectionObserverInit;
-  unobserve: ReturnType<typeof vi.fn>;
-}
-
 interface AnimationParameters {
   onComplete?: () => void;
 }
 
-const observers: ObserverInstance[] = [];
+const observers: IntersectionObserverStub[] = [];
 
-class IntersectionObserverStub {
+class IntersectionObserverStub implements IntersectionObserver {
   readonly callback: IntersectionObserverCallback;
   readonly disconnect = vi.fn();
   readonly observe = vi.fn();
   readonly options: IntersectionObserverInit;
-  readonly root = null;
+  readonly root: Element | Document | null;
   readonly rootMargin: string;
+  readonly scrollMargin = "0px";
   readonly thresholds: readonly number[];
   readonly unobserve = vi.fn();
 
   constructor(callback: IntersectionObserverCallback, options: IntersectionObserverInit = {}) {
     this.callback = callback;
     this.options = options;
+    this.root = options.root ?? null;
     this.rootMargin = options.rootMargin ?? "0px";
     this.thresholds = Array.isArray(options.threshold)
       ? options.threshold
       : [options.threshold ?? 0];
-    observers.push({
-      callback,
-      disconnect: this.disconnect,
-      observe: this.observe,
-      options,
-      unobserve: this.unobserve,
-    });
+    observers.push(this);
   }
 
   takeRecords() {
@@ -68,22 +56,35 @@ class IntersectionObserverStub {
   }
 }
 
-function notify(observer: ObserverInstance, target: Element, isIntersecting: boolean) {
+function getObserver(index = 0) {
+  const observer = observers[index];
+  if (!observer) {
+    throw new Error(`Expected observer ${index.toString()}`);
+  }
+  return observer;
+}
+
+function entry(
+  target: Element,
+  ratio: number,
+  isIntersecting = ratio > 0,
+): IntersectionObserverEntry {
+  const height = 100 * ratio;
+  const top = isIntersecting ? 100 - height : 110;
+  return {
+    boundingClientRect: new DOMRect(0, top, 100, 100),
+    intersectionRatio: ratio,
+    intersectionRect: isIntersecting ? new DOMRect(0, top, 100, height) : new DOMRect(),
+    isIntersecting,
+    rootBounds: new DOMRect(0, 0, 100, 100),
+    target,
+    time: performance.now(),
+  };
+}
+
+function notify(observer: IntersectionObserverStub, ...entries: IntersectionObserverEntry[]) {
   act(() => {
-    observer.callback(
-      [
-        {
-          boundingClientRect: target.getBoundingClientRect(),
-          intersectionRatio: isIntersecting ? 1 : 0,
-          intersectionRect: target.getBoundingClientRect(),
-          isIntersecting,
-          rootBounds: null,
-          target,
-          time: 0,
-        },
-      ],
-      {} as IntersectionObserver,
-    );
+    observer.callback(entries, observer);
   });
 }
 
@@ -114,6 +115,90 @@ afterEach(() => {
 });
 
 describe("ScrollReveal", () => {
+  it("waits on partial initial intersections and starts once at the exact threshold", () => {
+    const onReveal = vi.fn();
+    const view = render(
+      <ScrollReveal threshold={0.75} onReveal={onReveal}>
+        Content
+      </ScrollReveal>,
+    );
+    const element = view.getByText("Content");
+    const observer = getObserver();
+
+    notify(observer, entry(element, 0.01));
+    notify(observer, entry(element, 0.749));
+    expect(element.dataset["easecraftScrollState"]).toBe("waiting");
+    expect(element.style.opacity).toBe("0");
+    expect(animateMock).not.toHaveBeenCalled();
+    expect(observer.disconnect).not.toHaveBeenCalled();
+
+    notify(observer, entry(element, 0.75));
+    expect(element.dataset["easecraftScrollState"]).toBe("revealing");
+    notify(observer, entry(element, 0.95));
+    expect(onReveal).not.toHaveBeenCalled();
+    completeAnimation(0);
+    notify(observer, entry(element, 0), entry(element, 1));
+    expect(animateMock).toHaveBeenCalledOnce();
+    expect(onReveal).toHaveBeenCalledOnce();
+    expect(element.dataset["easecraftScrollState"]).toBe("revealed");
+  });
+
+  it.each([
+    { threshold: 0, ratio: 0 },
+    { threshold: [], ratio: 0 },
+    { threshold: 0.75, ratio: 0.9 },
+    { threshold: 1, ratio: 1 },
+  ])(
+    "requires intersection at threshold $threshold and accepts ratio $ratio",
+    ({ threshold, ratio }) => {
+      const view = render(<ScrollReveal threshold={threshold}>Content</ScrollReveal>);
+      const element = view.getByText("Content");
+      const observer = getObserver();
+      notify(observer, entry(element, 0, false));
+      if (threshold === 1) {
+        notify(observer, entry(element, 0.999));
+      }
+      expect(animateMock).not.toHaveBeenCalled();
+
+      notify(observer, entry(element, ratio, true));
+      expect(animateMock).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("uses the lowest normalized array threshold without restarting on equivalent options", () => {
+    const view = render(<ScrollReveal threshold={[0.9, 0.4, 0.4]}>Content</ScrollReveal>);
+    const element = view.getByText("Content");
+    const observer = getObserver();
+    notify(observer, entry(element, 0.39));
+    expect(animateMock).not.toHaveBeenCalled();
+    notify(observer, entry(element, 0.4), entry(element, 0.9));
+    completeAnimation(0);
+
+    view.rerender(<ScrollReveal threshold={[0.4, 0.9]}>Content</ScrollReveal>);
+    expect(observers).toHaveLength(1);
+    expect(animateMock).toHaveBeenCalledOnce();
+    expect(element.dataset["easecraftScrollState"]).toBe("revealed");
+  });
+
+  it("processes batched crossings for the observed element without revealing other targets", () => {
+    const view = render(
+      <>
+        <ScrollReveal threshold={0.75}>First</ScrollReveal>
+        <ScrollReveal threshold={0.75}>Second</ScrollReveal>
+      </>,
+    );
+    const first = view.getByText("First");
+    const second = view.getByText("Second");
+    notify(getObserver(), entry(second, 1), entry(first, 0.1), entry(first, 0.8));
+    notify(getObserver(1), entry(first, 1));
+    expect(first.dataset["easecraftScrollState"]).toBe("revealing");
+    expect(second.dataset["easecraftScrollState"]).toBe("waiting");
+    expect(animateMock).toHaveBeenCalledOnce();
+    notify(getObserver(1), entry(second, 0.85));
+    expect(second.dataset["easecraftScrollState"]).toBe("revealing");
+    expect(animateMock).toHaveBeenCalledTimes(2);
+  });
+
   it("observes a hidden enhanced element with normalized viewport options", () => {
     const view = render(
       <ScrollReveal
@@ -155,13 +240,10 @@ describe("ScrollReveal", () => {
       </ScrollReveal>,
     );
     const element = view.getByTestId("reveal");
-    const observer = observers[0];
-
-    if (!observer) {
-      throw new Error("Expected an observer");
-    }
-
-    notify(observer, element, true);
+    const observer = getObserver();
+    notify(observer, entry(element, 0.14));
+    expect(animateMock).not.toHaveBeenCalled();
+    notify(observer, entry(element, 0.15));
 
     expect(element.dataset["easecraftScrollState"]).toBe("revealing");
     const animationParameters = animateMock.mock.calls[0]?.[1] as AnimationParameters;
@@ -201,11 +283,7 @@ describe("ScrollReveal", () => {
       </ScrollReveal>,
     );
     const element = view.getByTestId("reveal");
-    const observer = observers[0];
-
-    if (!observer) {
-      throw new Error("Expected an observer");
-    }
+    const observer = getObserver();
 
     view.rerender(
       <ScrollReveal
@@ -220,7 +298,7 @@ describe("ScrollReveal", () => {
     expect(observers).toHaveLength(1);
     expect(observer.disconnect).not.toHaveBeenCalled();
 
-    notify(observer, element, true);
+    notify(observer, entry(element, 1));
     completeAnimation(0);
 
     expect(firstOnVisibilityChange).not.toHaveBeenCalled();
@@ -229,23 +307,32 @@ describe("ScrollReveal", () => {
     expect(latestOnReveal).toHaveBeenCalledOnce();
   });
 
-  it("resets and replays when once is disabled", () => {
+  it("rearms on exit and requires the threshold again on each repeat", () => {
     const onVisibilityChange = vi.fn();
     const view = render(
-      <ScrollReveal data-testid="reveal" onVisibilityChange={onVisibilityChange} once={false}>
+      <ScrollReveal
+        data-testid="reveal"
+        onVisibilityChange={onVisibilityChange}
+        once={false}
+        threshold={0.75}
+      >
         Content
       </ScrollReveal>,
     );
     const element = view.getByTestId("reveal");
-    const observer = observers[0];
+    const observer = getObserver();
 
-    if (!observer) {
-      throw new Error("Expected an observer");
-    }
-
-    notify(observer, element, true);
+    expect(observer.thresholds).toEqual([0, 0.75]);
+    notify(observer, entry(element, 0.01));
+    expect(animateMock).not.toHaveBeenCalled();
+    notify(observer, entry(element, 0.8));
+    notify(observer, entry(element, 0.68));
+    expect(element.dataset["easecraftScrollState"]).toBe("revealing");
     completeAnimation(0);
-    notify(observer, element, false);
+    notify(observer, entry(element, 0.6), entry(element, 1));
+    expect(element.dataset["easecraftScrollState"]).toBe("revealed");
+    expect(animateMock).toHaveBeenCalledOnce();
+    notify(observer, entry(element, 0));
 
     expect(element.dataset["easecraftScrollState"]).toBe("waiting");
     expect(element.style.opacity).toBe("0");
@@ -253,8 +340,31 @@ describe("ScrollReveal", () => {
     expect(onVisibilityChange).toHaveBeenNthCalledWith(2, false);
     expect(observer.disconnect).not.toHaveBeenCalled();
 
-    notify(observer, element, true);
+    notify(observer, entry(element, 0.05));
+    expect(animateMock).toHaveBeenCalledOnce();
+    notify(observer, entry(element, 0.75));
     expect(animateMock).toHaveBeenCalledTimes(2);
+    completeAnimation(1);
+    expect(onVisibilityChange.mock.calls).toEqual([[true], [false], [true]]);
+  });
+
+  it("keeps repeat entry motion from translating a barely intersecting target out of view", () => {
+    const view = render(
+      <ScrollReveal once={false} threshold={[0.5, 0.01]}>
+        Content
+      </ScrollReveal>,
+    );
+    const element = view.getByText("Content");
+    const observer = getObserver();
+    const first = entry(element, 0.02);
+
+    expect(observer.thresholds).toEqual([0, 0.01, 0.5]);
+    notify(observer, first);
+    expect(animateMock.mock.calls[0]?.[1]).toMatchObject({ y: [first.intersectionRect.height, 0] });
+    notify(observer, entry(element, 0, true));
+    completeAnimation(0);
+    expect(element.dataset["easecraftScrollState"]).toBe("revealed");
+    expect(animateMock).toHaveBeenCalledOnce();
   });
 
   it("ignores stale completion after a repeated reveal is interrupted", () => {
@@ -265,15 +375,11 @@ describe("ScrollReveal", () => {
       </ScrollReveal>,
     );
     const element = view.getByTestId("reveal");
-    const observer = observers[0];
+    const observer = getObserver();
 
-    if (!observer) {
-      throw new Error("Expected an observer");
-    }
-
-    notify(observer, element, true);
+    notify(observer, entry(element, 1));
     const staleComplete = (animateMock.mock.calls[0]?.[1] as AnimationParameters).onComplete;
-    notify(observer, element, false);
+    notify(observer, entry(element, 0));
 
     act(() => {
       staleComplete?.();
@@ -281,6 +387,61 @@ describe("ScrollReveal", () => {
 
     expect(element.dataset["easecraftScrollState"]).toBe("waiting");
     expect(onReveal).not.toHaveBeenCalled();
+  });
+
+  it("ignores notifications from replaced observers and follows the new threshold and host", () => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const view = render(
+      <ScrollReveal observerRoot={root} threshold={0.2}>
+        Content
+      </ScrollReveal>,
+      { container: root },
+    );
+    const first = getObserver();
+    const element = view.getByText("Content");
+    view.rerender(
+      <ScrollReveal observerRoot={root} threshold={0.8}>
+        Content
+      </ScrollReveal>,
+    );
+    const second = getObserver(1);
+    expect(first.disconnect).toHaveBeenCalledOnce();
+    notify(first, entry(element, 1));
+    notify(second, entry(element, 0.4));
+    expect(animateMock).not.toHaveBeenCalled();
+
+    view.rerender(
+      <ScrollReveal as="article" observerRoot={root} threshold={0.8}>
+        Content
+      </ScrollReveal>,
+    );
+    const article = view.getByRole("article");
+    const third = getObserver(2);
+    expect(second.disconnect).toHaveBeenCalledOnce();
+    expect(third.observe).toHaveBeenCalledWith(article);
+    expect(third.root).toBe(root);
+    notify(third, entry(article, 0.8));
+    expect(animateMock).toHaveBeenCalledOnce();
+  });
+
+  it("ignores queued entries after Strict Mode cleanup and after unmount", () => {
+    const view = render(
+      <StrictMode>
+        <ScrollReveal threshold={0.75}>Content</ScrollReveal>
+      </StrictMode>,
+    );
+    const element = view.getByText("Content");
+    const discarded = getObserver();
+    const current = getObserver(1);
+    expect(discarded.disconnect).toHaveBeenCalledOnce();
+    notify(discarded, entry(element, 1));
+    expect(animateMock).not.toHaveBeenCalled();
+    view.unmount();
+    expect(current.disconnect).toHaveBeenCalledOnce();
+    notify(current, entry(element, 1));
+    expect(animateMock).not.toHaveBeenCalled();
+    expect(element.style.opacity).toBe("");
   });
 
   it("uses visibility for a rise-only waiting state", () => {
@@ -316,6 +477,23 @@ describe("ScrollReveal", () => {
 
     expect(element.dataset["easecraftScrollState"]).toBe("revealed");
     expect(element.style.opacity).toBe("");
+    expect(observers).toHaveLength(0);
+    expect(animateMock).not.toHaveBeenCalled();
+  });
+
+  it("does not start observing during hydration when the system already requests reduction", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const reveal = <ScrollReveal threshold={1}>Content</ScrollReveal>;
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(reveal);
+    document.body.append(container);
+    const view = render(reveal, { container, hydrate: true });
+
+    expect(view.getByText("Content").dataset["easecraftScrollState"]).toBe("revealed");
     expect(observers).toHaveLength(0);
     expect(animateMock).not.toHaveBeenCalled();
   });

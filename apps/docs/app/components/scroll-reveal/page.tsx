@@ -23,16 +23,36 @@ const apiRows = [
   ["children", "ReactNode", "required", "Content available before enhancement"],
   ["as", "HTML tag", '"div"', "Polymorphic semantic host"],
   ["observerRoot", "Element | Document | null", "viewport", "Bounded observer root"],
-  ["threshold", "number | readonly number[]", "0.15", "Visible ratio required"],
+  [
+    "threshold",
+    "number | readonly number[]",
+    "0.15",
+    "Minimum visible ratio, clamped from 0 to 1. Arrays use the lowest threshold; an empty array uses 0.",
+  ],
   ["rootMargin", "string", '"0px 0px -10% 0px"', "Observer boundary adjustment"],
-  ["once", "boolean", "true", "Disconnect after first completed reveal"],
+  [
+    "once",
+    "boolean",
+    "true",
+    "Disconnect after the first reveal. When false, rearm after a full exit.",
+  ],
   ["preset", '"fade" | "rise" | "fade-rise"', '"fade-rise"', "Reveal treatment"],
   ["duration", "duration token | number", '"normal"', "Reveal duration"],
-  ["distance", "distance token | number", '"medium"', "Reveal travel"],
+  [
+    "distance",
+    "distance token | number",
+    '"medium"',
+    "Reveal travel, limited to the intersecting height in repeat mode",
+  ],
   ["delay", "number", "0", "Delay before reveal"],
   ["easing", "easing token | string", '"enter"', "Reveal easing"],
   ["onReveal", "() => void", "none", "Completed reveal callback"],
-  ["onVisibilityChange", "(visible) => void", "none", "Repeat-mode visibility callback"],
+  [
+    "onVisibilityChange",
+    "(visible) => void",
+    "none",
+    "True after a reveal completes; false on exit in repeat mode",
+  ],
 ] as const;
 
 export default function ScrollRevealPage() {
@@ -117,7 +137,11 @@ export default function ScrollRevealPage() {
             </div>
             <div>
               <dt>Bounded observation</dt>
-              <dd>IntersectionObserver supports page and local scrolling roots without polling.</dd>
+              <dd>
+                The target must intersect the root and meet or exceed the threshold, even on the
+                first observation. Zero includes edge contact; 1 requires the whole target. A target
+                larger than the root after margins may never reach a high threshold.
+              </dd>
             </div>
             <div>
               <dt>Reduced motion</dt>

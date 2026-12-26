@@ -16,7 +16,7 @@ import {
 } from "react";
 import type { DistanceTokens, DurationTokens, EasingTokens } from "easecraft-tokens";
 
-import { useMotionConfig } from "./motion-provider.js";
+import { useMotionSnapshot } from "./motion-provider.js";
 
 export type ScrollRevealPreset = "fade" | "rise" | "fade-rise";
 export type ScrollRevealState = "visible" | "waiting" | "revealing" | "revealed";
@@ -118,20 +118,26 @@ function ScrollRevealImplementation(
   forwardedRef: ForwardedRef<HTMLElement>,
 ) {
   const hostTag = as ?? "div";
-  const { reducedMotion, tokens } = useMotionConfig();
+  const { reducedMotion, tokens } = useMotionSnapshot();
   const rootRef = useRef<HTMLElement>(null);
   const onRevealRef = useRef(onReveal);
   const onVisibilityChangeRef = useRef(onVisibilityChange);
+  const normalizedThreshold = normalizeThreshold(threshold);
+  // An equivalent inline array must not rearm a completed reveal on a parent render.
+  const thresholdKey =
+    typeof normalizedThreshold === "number" ? normalizedThreshold : normalizedThreshold.join(",");
+  const thresholdRef = useRef(normalizedThreshold);
 
   useLayoutEffect(() => {
     onRevealRef.current = onReveal;
     onVisibilityChangeRef.current = onVisibilityChange;
-  }, [onReveal, onVisibilityChange]);
+    thresholdRef.current = normalizedThreshold;
+  }, [normalizedThreshold, onReveal, onVisibilityChange]);
 
   useEffect(() => {
     const root = rootRef.current;
 
-    if (!root) {
+    if (!root || reducedMotion === undefined) {
       return undefined;
     }
 
@@ -139,8 +145,8 @@ function ScrollRevealImplementation(
     const authoredStyle = getMotionStyle(element);
     let transitionScope: Scope | null = null;
     let transitionId = 0;
-    let intersecting = false;
-    let revealed = false;
+    let observing = true;
+    let triggered = false;
 
     function restoreVisible(state: Extract<ScrollRevealState, "visible" | "revealed">) {
       transitionScope?.revert();
@@ -168,79 +174,89 @@ function ScrollRevealImplementation(
       element.dataset["easecraftScrollState"] = "waiting";
     }
 
-    hide();
+    function disconnect() {
+      if (observing) {
+        observing = false;
+        observer.disconnect();
+      }
+    }
 
+    function reveal(entry: IntersectionObserverEntry) {
+      triggered = true;
+      transitionId += 1;
+      const currentTransitionId = transitionId;
+      applyMotionStyle(element, authoredStyle);
+      element.dataset["easecraftScrollState"] = "revealing";
+      transitionScope = createScope({ root: element });
+      const resolvedDistance = resolveDistance(distance, tokens.distance);
+      // A repeat reveal must not move itself completely outside the root and restart.
+      const travel = once
+        ? resolvedDistance
+        : Math.sign(resolvedDistance) *
+          Math.min(Math.abs(resolvedDistance), entry.intersectionRect.height);
+      const resolvedDuration = resolveDuration(duration, tokens.duration);
+      const resolvedEasing = resolveEasing(easing, tokens.easing);
+
+      transitionScope.add(() => {
+        animate(element, {
+          delay,
+          duration: resolvedDuration,
+          ease: resolvedEasing,
+          onComplete: () => {
+            if (currentTransitionId !== transitionId || !transitionScope) {
+              return;
+            }
+
+            restoreVisible("revealed");
+            if (once) {
+              disconnect();
+            }
+            onVisibilityChangeRef.current?.(true);
+            onRevealRef.current?.();
+          },
+          ...(preset === "rise" ? {} : { opacity: [0, 1] }),
+          ...(preset === "fade" ? {} : { y: [travel, 0] }),
+        });
+      });
+    }
+
+    const observerThreshold = thresholdRef.current;
+    const thresholds =
+      typeof observerThreshold === "number" ? [observerThreshold] : observerThreshold;
+    const minimumRatio = thresholds[0] ?? 0;
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries.find((candidate) => candidate.target === element);
+        for (const entry of entries) {
+          if (!observing || entry.target !== element) {
+            continue;
+          }
 
-        if (!entry) {
-          return;
-        }
-
-        if (!entry.isIntersecting) {
-          if (!once && intersecting) {
+          if (entry.isIntersecting) {
+            if (!triggered && entry.intersectionRatio >= minimumRatio) {
+              reveal(entry);
+            }
+          } else if (!once && triggered) {
             transitionId += 1;
-            intersecting = false;
-            revealed = false;
+            triggered = false;
             hide();
             onVisibilityChangeRef.current?.(false);
           }
-
-          return;
         }
-
-        if (intersecting || (once && revealed)) {
-          return;
-        }
-
-        intersecting = true;
-        transitionId += 1;
-        const currentTransitionId = transitionId;
-        transitionScope?.revert();
-        applyMotionStyle(element, authoredStyle);
-        element.dataset["easecraftScrollState"] = "revealing";
-        transitionScope = createScope({ root: element });
-        const resolvedDistance = resolveDistance(distance, tokens.distance);
-        const resolvedDuration = resolveDuration(duration, tokens.duration);
-        const resolvedEasing = resolveEasing(easing, tokens.easing);
-
-        transitionScope.add(() => {
-          animate(element, {
-            delay,
-            duration: resolvedDuration,
-            ease: resolvedEasing,
-            onComplete: () => {
-              if (currentTransitionId !== transitionId) {
-                return;
-              }
-
-              revealed = true;
-              restoreVisible("revealed");
-              onVisibilityChangeRef.current?.(true);
-              onRevealRef.current?.();
-
-              if (once) {
-                observer.disconnect();
-              }
-            },
-            ...(preset === "rise" ? {} : { opacity: [0, 1] }),
-            ...(preset === "fade" ? {} : { y: [resolvedDistance, 0] }),
-          });
-        });
       },
       {
         root: observerRoot,
         rootMargin,
-        threshold: normalizeThreshold(threshold),
+        // Observe zero separately so a downward threshold crossing isn't mistaken for a full exit.
+        threshold: !once && minimumRatio > 0 ? [0, ...thresholds] : observerThreshold,
       },
     );
 
+    hide();
     observer.observe(element);
 
     return () => {
       transitionId += 1;
-      observer.disconnect();
+      disconnect();
       transitionScope?.revert();
       applyMotionStyle(element, authoredStyle);
     };
@@ -249,12 +265,13 @@ function ScrollRevealImplementation(
     distance,
     duration,
     easing,
+    hostTag,
     observerRoot,
     once,
     preset,
     reducedMotion,
     rootMargin,
-    threshold,
+    thresholdKey,
     tokens,
   ]);
 
