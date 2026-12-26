@@ -288,13 +288,16 @@ function generateAnimatedAccordionCode(
   state: Extract<PlaygroundState, { component: "animated-accordion" }>,
   mode: PlaygroundCodeMode,
 ) {
-  const expansionProps =
-    state.accordionMode === "multiple"
-      ? `        defaultValue={${JSON.stringify(state.expanded)}}
-        mode="multiple"`
-      : `        collapsible={${state.collapsible.toString()}}
-        defaultValue=${state.expanded[0] ? `"${state.expanded[0]}"` : "{undefined}"}
-        mode="single"`;
+  const expansionProps: string[] = [];
+  if (state.accordionMode === "multiple") {
+    expansionProps.push(`defaultValue={${JSON.stringify(state.expanded)}}`);
+  } else {
+    expansionProps.push(`collapsible={${state.collapsible.toString()}}`);
+    const [expanded] = state.expanded;
+    if (expanded !== undefined) {
+      expansionProps.push(`defaultValue="${expanded}"`);
+    }
+  }
 
   return `${generateImports(state, mode)}${generateTokenOverrides(state, mode)}
 
@@ -331,7 +334,8 @@ export function Example() {
     <MotionProvider ${providerProps(state, mode)}>
       <AnimatedAccordion
         aria-label="Motion system details"
-${expansionProps}
+${expansionProps.map((prop) => `        ${prop}`).join("\n")}
+        mode="${state.accordionMode}"
         duration=${durationProp(state, mode)}
         easing="${state.easing}"
         getLabel={getDetailLabel}
