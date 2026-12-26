@@ -65,12 +65,18 @@ const setupTimeline: TimelineSetup = ({ timeline, tokens }) => {
 export function TimelineDemo() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [status, setStatus] = useState("Playing");
+  const setup = useCallback<TimelineSetup>((context) => {
+    if (!context.reducedMotion) {
+      setStatus("Playing");
+    }
+    return setupTimeline(context);
+  }, []);
   const handleComplete = useCallback(() => {
     setStatus("Complete");
   }, []);
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="timeline-demo" aria-label="Timeline interactive preview">
         <div className="timeline-demo-controls">
           <span className="timeline-demo-status" role="status" aria-live="polite">
@@ -89,7 +95,7 @@ export function TimelineDemo() {
           </label>
         </div>
 
-        <Timeline className="timeline-demo-stage" onComplete={handleComplete} setup={setupTimeline}>
+        <Timeline className="timeline-demo-stage" onComplete={handleComplete} setup={setup}>
           {({ pause, play, restart, reverse, seek }) => (
             <>
               <span className="stage-label">Named sequence / 03 checkpoints</span>

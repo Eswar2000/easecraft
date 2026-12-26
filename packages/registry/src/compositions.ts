@@ -172,6 +172,7 @@ export const compositionEntries = defineCompositionRegistry(componentSlugs, [
       notes: [
         "Uses linked tab and tabpanel semantics with ordered complete, current, and upcoming states.",
         "Announces the active step position in one polite live region and skips disabled steps.",
+        "Only the active step mounts its content. Keep form values in the parent so users can revisit and edit earlier steps.",
       ],
       pattern: "onboarding-stepper",
     },

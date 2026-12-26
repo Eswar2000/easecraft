@@ -3,7 +3,7 @@ import { createScope, type Scope } from "animejs/scope";
 import { useEffect, useRef, type RefObject } from "react";
 import type { MotionTokens } from "easecraft-tokens";
 
-import { useMotionConfig } from "./motion-provider.js";
+import { useMotionSnapshot } from "./motion-provider.js";
 
 export type AnimeTargetElement = HTMLElement | SVGElement;
 
@@ -23,12 +23,12 @@ export function useAnime<ElementType extends AnimeTargetElement = HTMLDivElement
   setup: AnimeSetup<ElementType>,
 ): RefObject<ElementType | null> {
   const rootRef = useRef<ElementType>(null);
-  const { reducedMotion, tokens } = useMotionConfig();
+  const { reducedMotion, tokens } = useMotionSnapshot();
 
   useEffect(() => {
     const root = rootRef.current;
 
-    if (!root) {
+    if (!root || reducedMotion === undefined) {
       return undefined;
     }
 

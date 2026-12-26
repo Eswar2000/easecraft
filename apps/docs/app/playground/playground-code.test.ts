@@ -5,6 +5,19 @@ import { generatePlaygroundCode, getPlaygroundInstallCommand } from "./playgroun
 import { getDefaultPlaygroundState, parsePlaygroundState } from "./playground-state";
 
 describe("playground code generation", () => {
+  it.each(["package", "copy-source", "token-override"] as const)(
+    "preserves the system preference and explicit reduction in %s output",
+    (mode) => {
+      const state = getDefaultPlaygroundState("text-reveal");
+
+      expect(generatePlaygroundCode(state, mode)).toContain('reducedMotion="system"');
+      expect(generatePlaygroundCode({ ...state, reducedMotion: true }, mode)).toContain(
+        'reducedMotion="always"',
+      );
+      expect(generatePlaygroundCode(state, mode)).not.toContain('reducedMotion="never"');
+    },
+  );
+
   it("generates deterministic Text Reveal package code", () => {
     const code = generatePlaygroundCode(
       parsePlaygroundState({
@@ -17,7 +30,7 @@ describe("playground code generation", () => {
     );
 
     expect(code).toContain('import { MotionProvider, TextReveal } from "easecraft";');
-    expect(code).toContain('reducedMotion="never"');
+    expect(code).toContain('reducedMotion="system"');
     expect(code).toContain("delay={80}");
     expect(code).toContain("duration={640}");
     expect(code).toContain('split="characters"');
@@ -203,6 +216,12 @@ describe("playground code generation", () => {
   });
 
   it("generates mode-correct Animated Accordion expansion props", () => {
+    const expandedSingleCode = generatePlaygroundCode(
+      parsePlaygroundState({
+        component: "animated-accordion",
+        expanded: ["semantics"],
+      }),
+    );
     const multipleCode = generatePlaygroundCode(
       parsePlaygroundState({
         accordionMode: "multiple",
@@ -219,7 +238,16 @@ describe("playground code generation", () => {
         expanded: [],
       }),
     );
+    const emptyMultipleCode = generatePlaygroundCode(
+      parsePlaygroundState({
+        accordionMode: "multiple",
+        component: "animated-accordion",
+        expanded: [],
+      }),
+    );
 
+    expect(expandedSingleCode).toContain('defaultValue="semantics"');
+    expect(expandedSingleCode).toContain("collapsible={true}");
     expect(multipleCode).toContain(
       'import { MotionProvider, AnimatedAccordion } from "easecraft";',
     );
@@ -228,8 +256,10 @@ describe("playground code generation", () => {
     expect(multipleCode).toContain('mode="multiple"');
     expect(multipleCode).toContain("duration={640}");
     expect(multipleCode).not.toContain("collapsible=");
+    expect(emptyMultipleCode).toContain("defaultValue={[]}");
+    expect(emptyMultipleCode).not.toContain("collapsible=");
     expect(collapsedSingleCode).toContain("collapsible={false}");
-    expect(collapsedSingleCode).toContain("defaultValue={undefined}");
+    expect(collapsedSingleCode).not.toContain("defaultValue=");
     expect(collapsedSingleCode).toContain('mode="single"');
   });
 

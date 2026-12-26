@@ -66,7 +66,8 @@ describe("TextReveal", () => {
       words: { wrap: "clip" },
     });
     expect(staggerMock).toHaveBeenCalledWith(60, { start: 0 });
-    expect(animateMock).toHaveBeenCalledWith(words, {
+    expect(animateMock.mock.calls[0]?.[0]).toBe(words);
+    expect(animateMock.mock.calls[0]?.[1]).toMatchObject({
       delay: staggerDelay,
       duration: 300,
       ease: "out(3)",
@@ -95,7 +96,7 @@ describe("TextReveal", () => {
     expect(animateMock.mock.calls[0]?.[0]).toBe(segments);
   });
 
-  it("uses an unsplit opacity-only fallback under reduced motion", () => {
+  it("shows unsplit text immediately and notifies without an animation frame", async () => {
     const onComplete = vi.fn();
     const view = render(
       <MotionProvider reducedMotion="always">
@@ -108,12 +109,28 @@ describe("TextReveal", () => {
 
     expect(splitTextMock).not.toHaveBeenCalled();
     expect(staggerMock).not.toHaveBeenCalled();
-    expect(animateMock).toHaveBeenCalledWith(root, {
-      duration: 100,
-      ease: "linear",
-      onComplete,
-      opacity: [0, 1],
+    expect(animateMock).not.toHaveBeenCalled();
+    expect(root.textContent).toBe("Motion with purpose.");
+    expect(root.style.opacity).toBe("");
+    await Promise.resolve();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the latest completion handler without restarting an in-flight reveal", () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    let finish: (() => void) | undefined;
+    animateMock.mockImplementation((_words, options: { onComplete: () => void }) => {
+      finish = options.onComplete;
     });
+    createSplitter({ words: [document.createElement("span")] });
+    const view = render(<TextReveal onComplete={first}>Reveal</TextReveal>);
+
+    view.rerender(<TextReveal onComplete={latest}>Reveal</TextReveal>);
+    expect(animateMock).toHaveBeenCalledTimes(1);
+    finish?.();
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledTimes(1);
   });
 
   it("resolves provider tokens and numeric overrides", () => {
@@ -143,12 +160,14 @@ describe("TextReveal", () => {
     );
 
     expect(staggerMock).toHaveBeenCalledWith(18, { start: 40 });
-    expect(animateMock).toHaveBeenCalledWith(chars, {
+    expect(animateMock.mock.calls[0]?.[0]).toBe(chars);
+    expect(animateMock.mock.calls[0]?.[1]).toMatchObject({
       delay: staggerDelay,
       duration: 720,
       ease: "out(6)",
       y: [30, 0],
     });
+    expect(animateMock.mock.calls[0]?.[1]).not.toHaveProperty("opacity");
   });
 
   it("supports numeric timing and raw easing overrides for fade reveals", () => {
@@ -161,12 +180,14 @@ describe("TextReveal", () => {
     );
 
     expect(staggerMock).toHaveBeenCalledWith(15, { start: 25 });
-    expect(animateMock).toHaveBeenCalledWith(words, {
+    expect(animateMock.mock.calls[0]?.[0]).toBe(words);
+    expect(animateMock.mock.calls[0]?.[1]).toMatchObject({
       delay: staggerDelay,
       duration: 420,
       ease: "linear",
       opacity: [0, 1],
     });
+    expect(animateMock.mock.calls[0]?.[1]).not.toHaveProperty("y");
   });
 
   it("forwards host attributes and refs", () => {

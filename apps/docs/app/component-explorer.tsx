@@ -23,6 +23,8 @@ import {
 } from "easecraft-registry";
 import { useDeferredValue, useState } from "react";
 
+import { SiteHeader } from "./site-header";
+
 const categories = ["All", ...componentCategories] as const;
 const componentDemos = listComponents();
 
@@ -105,7 +107,7 @@ function ToastPreview({ reducedMotion }: { reducedMotion: boolean }) {
   const [items, setItems] = useState<ToastStackItem<number>[]>([]);
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <div className="toast-preview">
         <button
           className="toast-preview-trigger"
@@ -143,7 +145,7 @@ function Preview({ kind, reducedMotion }: PreviewProps) {
   switch (kind) {
     case "text-reveal":
       return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
           <TextReveal as="p" className="preview-copy" duration="slow" stagger="tight">
             Motion with purpose.
           </TextReveal>
@@ -151,7 +153,7 @@ function Preview({ kind, reducedMotion }: PreviewProps) {
       );
     case "number-ticker":
       return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
           <NumberTicker
             className="number-preview"
             duration="slow"
@@ -163,7 +165,7 @@ function Preview({ kind, reducedMotion }: PreviewProps) {
       );
     case "staggered-list":
       return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
           <StaggeredList
             aria-hidden="true"
             className="list-preview"
@@ -179,7 +181,7 @@ function Preview({ kind, reducedMotion }: PreviewProps) {
       );
     case "animated-tabs":
       return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
           <AnimatedTabs
             aria-label="Animated Tabs preview"
             className="tabs-preview"
@@ -195,7 +197,7 @@ function Preview({ kind, reducedMotion }: PreviewProps) {
       );
     case "motion-dialog":
       return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
           <MotionDialog
             closeClassName="dialog-preview-close"
             contentClassName="dialog-preview-content"
@@ -218,7 +220,7 @@ function Preview({ kind, reducedMotion }: PreviewProps) {
       return <ToastPreview reducedMotion={reducedMotion} />;
     case "filter-grid":
       return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
           <FilterGrid
             className="filter-preview"
             controlClassName="filter-preview-control"
@@ -236,7 +238,7 @@ function Preview({ kind, reducedMotion }: PreviewProps) {
       );
     case "scroll-reveal":
       return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
           <ScrollReveal className="scroll-preview" duration="slow" threshold={0.1}>
             <span>Viewport observed</span>
             <i aria-hidden="true" />
@@ -245,7 +247,7 @@ function Preview({ kind, reducedMotion }: PreviewProps) {
       );
     case "animated-accordion":
       return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
           <AnimatedAccordion
             aria-label="Animated Accordion preview"
             bodyClassName="accordion-preview-body"
@@ -286,23 +288,7 @@ export function ComponentExplorer() {
 
   return (
     <div className="site-shell" data-reduced-motion={reducedMotion}>
-      <header className="site-header">
-        <a className="brand" href="#components" aria-label="Easecraft component explorer">
-          <span className="brand-mark" aria-hidden="true">
-            E
-          </span>
-          <span>Easecraft</span>
-        </a>
-        <nav aria-label="Primary navigation">
-          <a href="/foundations/timeline">Foundations</a>
-          <a href="#components">Components</a>
-          <a href="/compositions">Compositions</a>
-          <a href="/playground">Playground</a>
-          <a href="#motion-policy">Motion policy</a>
-          <a href="https://github.com/Eswar2000/easecraft">GitHub</a>
-        </nav>
-        <span className="release-status">Foundation preview</span>
-      </header>
+      <SiteHeader page="components" />
 
       <main>
         <section className="explorer-heading" id="components" aria-labelledby="page-title">

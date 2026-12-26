@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { AnimatedTabsDemo } from "./animated-tabs-demo";
 
@@ -21,7 +22,7 @@ const usageCode = `import { AnimatedTabs } from "easecraft";
 
 const apiRows = [
   ["items", "readonly Item[]", "required", "Tab and panel data"],
-  ["getValue", "(item) => string", "required", "Stable tab value"],
+  ["getValue", "(item) => string", "required", "Stable, unique value (empty string allowed)"],
   ["getLabel", "(item) => ReactNode", "required", "Tab label renderer"],
   ["children", "(item) => ReactNode", "required", "Selected panel renderer"],
   ["value", "string", "uncontrolled", "Controlled selected value"],
@@ -41,21 +42,7 @@ const apiRows = [
 export default function AnimatedTabsPage() {
   return (
     <div className="site-shell">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="Easecraft component explorer">
-          <span className="brand-mark" aria-hidden="true">
-            E
-          </span>
-          <span>Easecraft</span>
-        </a>
-        <nav aria-label="Component navigation">
-          <a href="/#components">Components</a>
-          <a href="#delivery">Delivery</a>
-          <a href="#api">API</a>
-          <a href="#accessibility">Accessibility</a>
-        </nav>
-        <span className="release-status">Implemented</span>
-      </header>
+      <SiteHeader page="component" />
 
       <main className="component-detail-main">
         <section className="component-detail-heading" aria-labelledby="component-title">
@@ -126,7 +113,10 @@ export default function AnimatedTabsPage() {
           <dl>
             <div>
               <dt>Semantic linkage</dt>
-              <dd>Each tab controls and labels one stable tab panel through generated IDs.</dd>
+              <dd>
+                Each tab, including a disabled tab, controls and labels its own panel. Inactive
+                panels stay hidden. Only the selected panel renders its content and accepts focus.
+              </dd>
             </div>
             <div>
               <dt>Keyboard</dt>

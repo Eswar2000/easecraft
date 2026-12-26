@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { TextRevealDemo } from "./text-reveal-demo";
 
@@ -24,27 +25,18 @@ const apiRows = [
   ["stagger", "stagger token | number", '"normal"', "Delay between units"],
   ["easing", "easing token | string", '"enter"', "Anime.js easing"],
   ["delay", "number", "0", "Initial delay in ms"],
-  ["onComplete", "() => void", "none", "Completion notification"],
+  [
+    "onComplete",
+    "() => void",
+    "none",
+    "Notifies once per reveal, without waiting for a frame in reduced motion",
+  ],
 ] as const;
 
 export default function TextRevealPage() {
   return (
     <div className="site-shell">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="Easecraft component explorer">
-          <span className="brand-mark" aria-hidden="true">
-            E
-          </span>
-          <span>Easecraft</span>
-        </a>
-        <nav aria-label="Component navigation">
-          <a href="/#components">Components</a>
-          <a href="#delivery">Delivery</a>
-          <a href="#api">API</a>
-          <a href="#accessibility">Accessibility</a>
-        </nav>
-        <span className="release-status">Implemented</span>
-      </header>
+      <SiteHeader page="component" />
 
       <main className="component-detail-main">
         <section className="component-detail-heading" aria-labelledby="component-title">
@@ -119,7 +111,7 @@ export default function TextRevealPage() {
             </div>
             <div>
               <dt>Reduced motion</dt>
-              <dd>Skips text splitting and uses a short opacity-only transition.</dd>
+              <dd>Shows the complete text immediately without splitting or animation.</dd>
             </div>
             <div>
               <dt>Server rendering</dt>

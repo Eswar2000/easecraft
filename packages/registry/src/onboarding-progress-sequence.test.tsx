@@ -1,10 +1,44 @@
 // @vitest-environment jsdom
 
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MotionProvider } from "easecraft";
 
+import { createOnboardingProgressSequence } from "../source/compositions/onboarding-progress-sequence-core.js";
 import { OnboardingProgressSequence } from "../source/compositions/onboarding-progress-sequence.package.js";
+import { getCompositionInstallPlan, type RegistryDeliveryMode } from "./index.js";
+import { getRegistrySourceContent } from "./source-content.js";
+
+async function loadInstalledSequence(mode: RegistryDeliveryMode) {
+  const { files } = getCompositionInstallPlan("onboarding-progress-sequence", mode);
+  const entry = files.find((file) => file.role === "composition");
+  if (!entry) {
+    throw new Error(`Missing onboarding entry for ${mode}`);
+  }
+
+  const directory = mkdtempSync(resolve(import.meta.dirname, "..", ".tmp-onboarding-"));
+  try {
+    for (const file of files) {
+      const destination = resolve(directory, file.destinationPath);
+      mkdirSync(dirname(destination), { recursive: true });
+      writeFileSync(destination, getRegistrySourceContent(file.sourcePath));
+    }
+    const installed = await vi.importActual<
+      typeof import("../source/compositions/onboarding-progress-sequence.package.js")
+    >(pathToFileURL(resolve(directory, entry.destinationPath)).href);
+    return installed.OnboardingProgressSequence;
+  } finally {
+    rmSync(directory, { force: true, recursive: true });
+  }
+}
+
+const SinglePanelSequence = createOnboardingProgressSequence(({ children, items, value }) => {
+  const active = items.find((step) => step.id === value);
+  return active ? <div role="tabpanel">{children(active)}</div> : null;
+});
 
 const steps = [
   { content: <p>Tell us who you are.</p>, id: "profile", label: "Profile" },
@@ -17,6 +51,36 @@ afterEach(() => {
 });
 
 describe("OnboardingProgressSequence", () => {
+  it.each(["package", "copy-source", "a single reused panel"] as const)(
+    "isolates uncontrolled fields with %s",
+    async (mode) => {
+      const Sequence =
+        mode === "a single reused panel" ? SinglePanelSequence : await loadInstalledSequence(mode);
+      const view = render(
+        <Sequence
+          steps={[
+            {
+              id: "profile",
+              label: "Profile",
+              content: <input aria-label="Display name" defaultValue="Avery Stone" />,
+            },
+            {
+              id: "workspace",
+              label: "Workspace",
+              content: <input aria-label="Workspace name" defaultValue="Northstar Studio" />,
+            },
+          ]}
+        />,
+      );
+
+      fireEvent.change(view.getByLabelText("Display name"), {
+        target: { value: "Edited profile" },
+      });
+      fireEvent.click(view.getByRole("button", { name: "Continue" }));
+      expect(view.getByLabelText("Workspace name")).toHaveProperty("value", "Northstar Studio");
+    },
+  );
+
   it("renders linked progress tabs, a polite step status, and navigation controls", () => {
     const view = render(
       <MotionProvider reducedMotion="always">

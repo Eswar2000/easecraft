@@ -70,6 +70,8 @@ type AnimatedTabsComponent = <
 interface TabRecord<Item> {
   readonly disabled: boolean;
   readonly item: Item;
+  readonly panelId: string;
+  readonly tabId: string;
   readonly value: string;
 }
 
@@ -79,6 +81,8 @@ interface IndicatorGeometry {
   readonly x: number;
   readonly y: number;
 }
+
+const selectedTabSelector = '[data-easecraft-tabs-trigger][aria-selected="true"]';
 
 const indicatorStyles: CSSProperties = {
   background: "currentColor",
@@ -95,10 +99,19 @@ function assignRef(ref: ForwardedRef<HTMLElement>, value: HTMLElement | null) {
   }
 }
 
+function getIdPart(value: string): string {
+  // Escape the marker too, with exactly four hex digits per UTF-16 code unit.
+  return value.replace(
+    /[^a-zA-Z0-9-]/g,
+    (unit) => `_${unit.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
 function createRecords<Item>(
   items: readonly Item[],
   getValue: (item: Item) => string,
   isDisabled: ((item: Item) => boolean) | undefined,
+  idPrefix: string,
 ): TabRecord<Item>[] {
   const values = new Set<string>();
 
@@ -111,16 +124,19 @@ function createRecords<Item>(
 
     values.add(value);
 
-    return { disabled: isDisabled?.(item) ?? false, item, value };
+    const idPart = getIdPart(value);
+    return {
+      disabled: isDisabled?.(item) ?? false,
+      item,
+      panelId: `${idPrefix}-panel-${idPart}`,
+      tabId: `${idPrefix}-tab-${idPart}`,
+      value,
+    };
   });
 }
 
 function getEnabledRecord<Item>(records: readonly TabRecord<Item>[], value: string | undefined) {
   return records.find((record) => !record.disabled && record.value === value);
-}
-
-function getIdPart(value: string): string {
-  return encodeURIComponent(value).replaceAll("%", "-");
 }
 
 function resolveDuration(duration: AnimatedTabsDuration, tokens: DurationTokens): number {
@@ -135,9 +151,9 @@ function resolveEasing(easing: AnimatedTabsEasing, tokens: EasingTokens): string
   return Object.hasOwn(tokens, easing) ? tokens[easing as keyof EasingTokens] : easing;
 }
 
-function findTabButton(root: HTMLElement, value: string): HTMLButtonElement | undefined {
+function findTabButton(root: HTMLElement, tabId: string): HTMLButtonElement | undefined {
   return Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]')).find(
-    (button) => button.dataset["value"] === value,
+    (button) => button.id === tabId,
   );
 }
 
@@ -194,9 +210,8 @@ function AnimatedTabsImplementation(
   forwardedRef: ForwardedRef<HTMLElement>,
 ) {
   const hostTag = as ?? "div";
-  const generatedId = useId();
-  const rootId = elementProps.id ?? `easecraft-tabs-${generatedId}`;
-  const records = createRecords(items, getValue, isDisabled);
+  const idPrefix = `easecraft-tabs-${useId()}`;
+  const records = createRecords(items, getValue, isDisabled, idPrefix);
   const enabledRecords = records.filter((record) => !record.disabled);
   const firstEnabledValue = enabledRecords[0]?.value;
   const [uncontrolledValue, setUncontrolledValue] = useState<string | undefined>(
@@ -205,14 +220,13 @@ function AnimatedTabsImplementation(
   const requestedValue = value ?? uncontrolledValue;
   const activeRecord = getEnabledRecord(records, requestedValue) ?? enabledRecords[0];
   const activeValue = activeRecord?.value;
-  const activeIndex = activeValue
-    ? records.findIndex((record) => record.value === activeValue)
-    : -1;
-  const itemSignature = records.map((record) => record.value).join("\u0000");
+  const activeIndex = activeRecord ? records.indexOf(activeRecord) : -1;
+  const itemSignature = records.map((record) => record.tabId).join(" ");
   const [focusedValue, setFocusedValue] = useState<string | undefined>(activeValue);
   const rovingValue = getEnabledRecord(records, focusedValue)?.value ?? activeValue;
   const { reducedMotion, tokens } = useMotionConfig();
   const rootRef = useRef<HTMLElement>(null);
+  const focusWithinPanelsRef = useRef(false);
   const hasPositionedIndicatorRef = useRef(false);
   const previousActiveValueRef = useRef(activeValue);
   const previousIndexRef = useRef(activeIndex);
@@ -272,7 +286,7 @@ function AnimatedTabsImplementation(
 
     if (nextRecord) {
       setFocusedValue(nextRecord.value);
-      findTabButton(event.currentTarget.parentElement ?? document.body, nextRecord.value)?.focus();
+      findTabButton(event.currentTarget.parentElement ?? document.body, nextRecord.tabId)?.focus();
 
       if (activationMode === "automatic") {
         selectValue(nextRecord.value);
@@ -283,10 +297,17 @@ function AnimatedTabsImplementation(
   useLayoutEffect(() => {
     const root = rootRef.current;
     const indicator = root?.querySelector<HTMLElement>("[data-easecraft-tabs-indicator]");
-    const panel = root?.querySelector<HTMLElement>("[data-easecraft-tabs-panel]");
-    const activeTab = root && activeValue ? findTabButton(root, activeValue) : undefined;
+    const panel = root?.querySelector<HTMLElement>("[data-easecraft-tabs-panel]:not([hidden])");
+    const activeTab = root?.querySelector<HTMLButtonElement>(selectedTabSelector);
 
-    if (!root || !indicator || !activeTab) {
+    if (!root || !indicator) {
+      return undefined;
+    }
+
+    if (!activeTab) {
+      indicator.style.opacity = "0";
+      hasPositionedIndicatorRef.current = false;
+      focusWithinPanelsRef.current = false;
       return undefined;
     }
 
@@ -296,6 +317,15 @@ function AnimatedTabsImplementation(
     const direction = activeIndex >= previousIndex ? 1 : -1;
     previousActiveValueRef.current = activeValue;
     previousIndexRef.current = activeIndex;
+
+    if (
+      selectionChanged &&
+      focusWithinPanelsRef.current &&
+      panel &&
+      !panel.contains(panel.ownerDocument.activeElement)
+    ) {
+      panel.focus({ preventScroll: true });
+    }
 
     if (reducedMotion || !hasPositionedIndicatorRef.current || !selectionChanged) {
       applyIndicatorGeometry(indicator, geometry);
@@ -367,9 +397,7 @@ function AnimatedTabsImplementation(
     }
 
     const updateIndicator = () => {
-      const selectedTab = root.querySelector<HTMLButtonElement>(
-        '[role="tab"][aria-selected="true"]',
-      );
+      const selectedTab = tabList.querySelector<HTMLButtonElement>(selectedTabSelector);
 
       if (selectedTab) {
         applyIndicatorGeometry(indicator, getIndicatorGeometry(selectedTab, orientation));
@@ -422,19 +450,18 @@ function AnimatedTabsImplementation(
       style: { position: "relative" },
     },
     records.map((record) => {
-      const idPart = getIdPart(record.value);
-      const selected = record.value === activeValue;
+      const selected = record === activeRecord;
 
       return createElement(
         "button",
         {
-          "aria-controls": `${rootId}-panel-${idPart}`,
+          "aria-controls": record.panelId,
           "aria-disabled": record.disabled ? "true" : undefined,
           "aria-selected": selected,
           "data-easecraft-tabs-trigger": "",
           "data-value": record.value,
           disabled: record.disabled,
-          id: `${rootId}-tab-${idPart}`,
+          id: record.tabId,
           key: record.value,
           onClick: () => {
             setFocusedValue(record.value);
@@ -459,30 +486,40 @@ function AnimatedTabsImplementation(
       style: indicatorStyles,
     }),
   );
-  const activeIdPart = activeValue ? getIdPart(activeValue) : undefined;
-  const panel =
-    activeRecord && activeIdPart
-      ? createElement(
-          "div",
-          { "data-easecraft-tabs-panels": "" },
-          createElement(
-            "div",
-            {
-              "aria-labelledby": `${rootId}-tab-${activeIdPart}`,
-              "data-easecraft-tabs-panel": "",
-              id: `${rootId}-panel-${activeIdPart}`,
-              role: "tabpanel",
-              tabIndex: 0,
-            },
-            children(activeRecord.item),
-          ),
-        )
-      : null;
+  const panels =
+    records.length > 0 ? (
+      <div
+        data-easecraft-tabs-panels=""
+        onFocusCapture={(event) => {
+          focusWithinPanelsRef.current = event.currentTarget.contains(event.target);
+        }}
+        onBlurCapture={() => {
+          focusWithinPanelsRef.current = false;
+        }}
+      >
+        {records.map((record) => {
+          const selected = record === activeRecord;
+          return (
+            <div
+              aria-labelledby={record.tabId}
+              data-easecraft-tabs-panel=""
+              hidden={!selected}
+              id={record.panelId}
+              key={record.value}
+              role="tabpanel"
+              tabIndex={selected ? 0 : undefined}
+            >
+              {selected ? children(record.item) : null}
+            </div>
+          );
+        })}
+      </div>
+    ) : null;
   const hostProps = {
     ...elementProps,
     "data-activation-mode": activationMode,
     "data-orientation": orientation,
-    id: rootId,
+    id: elementProps.id ?? idPrefix,
     ref: mergedRef,
   };
 
@@ -492,7 +529,7 @@ function AnimatedTabsImplementation(
     // eslint-disable-next-line react-hooks/refs
     hostProps,
     tabList,
-    panel,
+    panels,
   );
 }
 

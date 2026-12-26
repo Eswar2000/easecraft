@@ -823,7 +823,7 @@ function Preview({
               </div>
               <div>
                 <dt>Motion</dt>
-                <dd>{state.reducedMotion ? "Reduced" : "Enabled"}</dd>
+                <dd>{state.reducedMotion ? "Reduced" : "System preference"}</dd>
               </div>
             </dl>
           </div>
@@ -1532,7 +1532,7 @@ export function PlaygroundWorkbench({
             <span className="playground-stage-label">
               {componentNames[state.component]} / {state.viewport}
             </span>
-            <MotionProvider reducedMotion={state.reducedMotion ? "always" : "never"}>
+            <MotionProvider reducedMotion={state.reducedMotion ? "always" : "system"}>
               <div className="playground-preview-content">
                 <Preview
                   onAccordionChange={(expanded) => {

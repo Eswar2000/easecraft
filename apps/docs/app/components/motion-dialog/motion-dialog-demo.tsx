@@ -18,7 +18,7 @@ export function MotionDialogDemo() {
   }
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="motion-dialog-demo" aria-label="Motion Dialog interactive preview">
         <div className="motion-dialog-controls">
           <span className="dialog-status" role="status" aria-live="polite">
@@ -87,7 +87,7 @@ export function MotionDialogDemo() {
               </div>
               <div>
                 <dt>Motion policy</dt>
-                <dd>{reducedMotion ? "Reduced" : "Enabled"}</dd>
+                <dd>{reducedMotion ? "Reduced" : "System preference"}</dd>
               </div>
             </dl>
             <div className="motion-dialog-actions">

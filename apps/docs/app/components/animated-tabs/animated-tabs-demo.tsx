@@ -63,7 +63,7 @@ export function AnimatedTabsDemo() {
   const [value, setValue] = useState<WorkspaceView["id"]>("overview");
 
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "never"}>
+    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
       <section className="tabs-demo" aria-label="Animated Tabs interactive preview">
         <div className="tabs-demo-controls">
           <fieldset className="tabs-control-group">
@@ -141,7 +141,7 @@ export function AnimatedTabsDemo() {
                   </div>
                   <div>
                     <dt>Motion</dt>
-                    <dd>{reducedMotion ? "Reduced" : "Enabled"}</dd>
+                    <dd>{reducedMotion ? "Reduced" : "System preference"}</dd>
                   </div>
                 </dl>
               </div>
