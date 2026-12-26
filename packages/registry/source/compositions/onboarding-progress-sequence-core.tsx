@@ -6,6 +6,7 @@ export type OnboardingSequenceOrientation = "horizontal" | "vertical";
 
 export interface OnboardingStep {
   readonly complete?: boolean;
+  /** Only mounted while active. Keep field values in the parent to retain edits across steps. */
   readonly content: ReactNode;
   readonly description?: ReactNode;
   readonly disabled?: boolean;
@@ -191,7 +192,9 @@ export function createOnboardingProgressSequence(
     function renderStep(step: OnboardingStep) {
       return (
         <div className={panelClassName} data-easecraft-onboarding-panel="">
-          <div data-easecraft-onboarding-content="">{step.content}</div>
+          <div data-easecraft-onboarding-content="" key={step.id}>
+            {step.content}
+          </div>
           <div className={actionsClassName} data-easecraft-onboarding-actions="">
             <button
               className={backButtonClassName}

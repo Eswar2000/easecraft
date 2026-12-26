@@ -123,96 +123,150 @@ const galleryItems = [
   },
 ] as const satisfies readonly FilterableWorkItem[];
 
-const onboardingSteps = [
-  {
-    content: (
-      <div className="composition-onboarding-step">
-        <span>01 / Identity</span>
-        <h3>Set up your profile</h3>
-        <p>Choose how your teammates will recognize you across the workspace.</p>
-        <div className="composition-onboarding-fields">
-          <label>
-            Display name
-            <input defaultValue="Avery Stone" />
-          </label>
-          <label>
-            Role
-            <select defaultValue="Design">
-              <option>Design</option>
-              <option>Engineering</option>
-              <option>Product</option>
-            </select>
-          </label>
+function OnboardingPreview() {
+  const [displayName, setDisplayName] = useState("Avery Stone");
+  const [role, setRole] = useState("Design");
+  const [workspaceName, setWorkspaceName] = useState("Northstar Studio");
+  const [teamSize, setTeamSize] = useState("2-10 people");
+  const [teammateEmail, setTeammateEmail] = useState("");
+  const [complete, setComplete] = useState(false);
+
+  const steps = [
+    {
+      content: (
+        <div className="composition-onboarding-step">
+          <span>01 / Identity</span>
+          <h3>Set up your profile</h3>
+          <p>Choose how your teammates will recognize you across the workspace.</p>
+          <div className="composition-onboarding-fields">
+            <label>
+              Display name
+              <input
+                value={displayName}
+                onChange={(event) => {
+                  setDisplayName(event.currentTarget.value);
+                }}
+              />
+            </label>
+            <label>
+              Role
+              <select
+                value={role}
+                onChange={(event) => {
+                  setRole(event.currentTarget.value);
+                }}
+              >
+                <option>Design</option>
+                <option>Engineering</option>
+                <option>Product</option>
+              </select>
+            </label>
+          </div>
         </div>
-      </div>
-    ),
-    description: "Your basics",
-    id: "profile",
-    label: "Profile",
-  },
-  {
-    content: (
-      <div className="composition-onboarding-step">
-        <span>02 / Workspace</span>
-        <h3>Name your shared space</h3>
-        <p>This is where projects, motion decisions, and collaborators come together.</p>
-        <div className="composition-onboarding-fields">
-          <label>
-            Workspace name
-            <input defaultValue="Northstar Studio" />
-          </label>
-          <label>
-            Team size
-            <select defaultValue="2-10 people">
-              <option>Just me</option>
-              <option>2-10 people</option>
-              <option>11-50 people</option>
-            </select>
-          </label>
+      ),
+      description: "Your basics",
+      id: "profile",
+      label: "Profile",
+    },
+    {
+      content: (
+        <div className="composition-onboarding-step">
+          <span>02 / Workspace</span>
+          <h3>Name your shared space</h3>
+          <p>This is where projects, motion decisions, and collaborators come together.</p>
+          <div className="composition-onboarding-fields">
+            <label>
+              Workspace name
+              <input
+                value={workspaceName}
+                onChange={(event) => {
+                  setWorkspaceName(event.currentTarget.value);
+                }}
+              />
+            </label>
+            <label>
+              Team size
+              <select
+                value={teamSize}
+                onChange={(event) => {
+                  setTeamSize(event.currentTarget.value);
+                }}
+              >
+                <option>Just me</option>
+                <option>2-10 people</option>
+                <option>11-50 people</option>
+              </select>
+            </label>
+          </div>
         </div>
-      </div>
-    ),
-    description: "Shared context",
-    id: "workspace",
-    label: "Workspace",
-  },
-  {
-    content: (
-      <div className="composition-onboarding-step">
-        <span>03 / Collaborate</span>
-        <h3>Invite your team</h3>
-        <p>Add a collaborator now or continue and return to invitations later.</p>
-        <div className="composition-onboarding-fields composition-onboarding-fields-single">
-          <label>
-            Teammate email
-            <input inputMode="email" placeholder="name@company.com" type="email" />
-          </label>
+      ),
+      description: "Shared context",
+      id: "workspace",
+      label: "Workspace",
+    },
+    {
+      content: (
+        <div className="composition-onboarding-step">
+          <span>03 / Collaborate</span>
+          <h3>Invite your team</h3>
+          <p>Add a collaborator now or continue and return to invitations later.</p>
+          <div className="composition-onboarding-fields composition-onboarding-fields-single">
+            <label>
+              Teammate email
+              <input
+                inputMode="email"
+                placeholder="name@company.com"
+                type="email"
+                value={teammateEmail}
+                onChange={(event) => {
+                  setTeammateEmail(event.currentTarget.value);
+                }}
+              />
+            </label>
+          </div>
         </div>
-      </div>
-    ),
-    description: "Invite people",
-    id: "team",
-    label: "Team",
-    optional: true,
-  },
-  {
-    content: (
-      <div className="composition-onboarding-step composition-onboarding-ready">
-        <span>04 / Ready</span>
-        <h3>Your workspace is ready</h3>
-        <p>Review the setup, then finish onboarding and start your first project.</p>
-        <ul>
-          <li>Profile details added</li>
-          <li>Workspace preferences selected</li>
-          <li>Invitations can be managed later</li>
-        </ul>
-      </div>
-    ),
-    description: "Review setup",
-    id: "ready",
-    label: "Ready",
-  },
-] as const satisfies readonly OnboardingStep[];
+      ),
+      description: "Invite people",
+      id: "team",
+      label: "Team",
+      optional: true,
+    },
+    {
+      content: (
+        <div className="composition-onboarding-step composition-onboarding-ready">
+          <span>04 / Ready</span>
+          <h3>Your workspace is ready</h3>
+          <p>Review the setup, then finish onboarding and start your first project.</p>
+          <ul>
+            <li>Profile details added</li>
+            <li>Workspace preferences selected</li>
+            <li>Invitations can be managed later</li>
+          </ul>
+        </div>
+      ),
+      description: "Review setup",
+      id: "ready",
+      label: "Ready",
+    },
+  ] as const satisfies readonly OnboardingStep[];
+
+  return (
+    <OnboardingProgressSequence
+      actionsClassName="composition-onboarding-actions"
+      backButtonClassName="composition-onboarding-back"
+      className="composition-onboarding"
+      completeLabel={complete ? "Setup complete" : "Finish setup"}
+      continueButtonClassName="composition-onboarding-continue"
+      onComplete={() => {
+        setComplete(true);
+      }}
+      panelClassName="composition-onboarding-panel"
+      statusClassName="composition-onboarding-status"
+      stepLabelClassName="composition-onboarding-label"
+      steps={steps}
+    />
+  );
+}
 
 const navigationSections = [
   {
@@ -460,7 +514,6 @@ export function CompositionPreview({ reducedMotion, slug }: CompositionPreviewPr
   const [lastCommand, setLastCommand] = useState("No command selected");
   const [notifications, setNotifications] =
     useState<readonly NotificationCenterItem[]>(previewNotifications);
-  const [onboardingComplete, setOnboardingComplete] = useState(false);
   const [lastDestination, setLastDestination] = useState("overview");
   const [selectedPricingPlan, setSelectedPricingPlan] = useState("No plan selected");
 
@@ -559,20 +612,7 @@ export function CompositionPreview({ reducedMotion, slug }: CompositionPreviewPr
           tagsClassName="composition-gallery-tags"
         />
       ) : slug === "onboarding-progress-sequence" ? (
-        <OnboardingProgressSequence
-          actionsClassName="composition-onboarding-actions"
-          backButtonClassName="composition-onboarding-back"
-          className="composition-onboarding"
-          completeLabel={onboardingComplete ? "Setup complete" : "Finish setup"}
-          continueButtonClassName="composition-onboarding-continue"
-          onComplete={() => {
-            setOnboardingComplete(true);
-          }}
-          panelClassName="composition-onboarding-panel"
-          statusClassName="composition-onboarding-status"
-          stepLabelClassName="composition-onboarding-label"
-          steps={onboardingSteps}
-        />
+        <OnboardingPreview />
       ) : slug === "mobile-navigation-panel" ? (
         <div className="composition-mobile-launcher">
           <div className="composition-mobile-launcher-header">
