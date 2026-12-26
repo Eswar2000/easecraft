@@ -22,7 +22,7 @@ const usageCode = `import { AnimatedTabs } from "easecraft";
 
 const apiRows = [
   ["items", "readonly Item[]", "required", "Tab and panel data"],
-  ["getValue", "(item) => string", "required", "Stable tab value"],
+  ["getValue", "(item) => string", "required", "Stable, unique value (empty string allowed)"],
   ["getLabel", "(item) => ReactNode", "required", "Tab label renderer"],
   ["children", "(item) => ReactNode", "required", "Selected panel renderer"],
   ["value", "string", "uncontrolled", "Controlled selected value"],
@@ -113,7 +113,10 @@ export default function AnimatedTabsPage() {
           <dl>
             <div>
               <dt>Semantic linkage</dt>
-              <dd>Each tab controls and labels one stable tab panel through generated IDs.</dd>
+              <dd>
+                Each tab, including a disabled tab, controls and labels its own panel. Inactive
+                panels stay hidden. Only the selected panel renders its content and accepts focus.
+              </dd>
             </div>
             <div>
               <dt>Keyboard</dt>
