@@ -168,6 +168,17 @@
   }
 }
 
+/* Toggles switch at once, like a segmented choice. Fading ink and white past each other would
+   hide both labels halfway. */
+.doc-button[aria-pressed] {
+  transition: none;
+}
+
+.doc-button[aria-pressed="true"] {
+  color: var(--color-text-inverse);
+  background: var(--color-selected);
+}
+
 .doc-button:active,
 .doc-page .composition-copy-button:active {
   color: var(--color-text);

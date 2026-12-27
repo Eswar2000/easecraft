@@ -43,6 +43,7 @@
   /* Accents. Plain accents are for graphics; only the -text variants are readable as type. */
   --color-accent: var(--signal);
   --color-accent-text: #ab2912;
+  --color-guide: var(--cyan);
   --color-guide-line: rgb(0 194 209 / 10%);
   --color-guide-text: #005965;
   --color-highlight: var(--yellow);

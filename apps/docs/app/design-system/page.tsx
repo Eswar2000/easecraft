@@ -97,17 +97,17 @@ const controls: readonly (readonly [
   ],
   [
     "Secondary button",
-    (state, force) =>
-      state !== "On" && (
-        <button
-          className="doc-button"
-          data-force={force}
-          disabled={state === "Disabled"}
-          type="button"
-        >
-          Copy all
-        </button>
-      ),
+    (state, force) => (
+      <button
+        aria-pressed={state === "On" ? true : undefined}
+        className="doc-button"
+        data-force={force}
+        disabled={state === "Disabled"}
+        type="button"
+      >
+        Copy all
+      </button>
+    ),
   ],
   [
     "Segmented choice",
