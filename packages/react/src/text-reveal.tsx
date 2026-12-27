@@ -59,7 +59,8 @@ function createSplit(root: HTMLElement, split: TextRevealSplit): TextSplitter {
     accessible: true,
     chars: split === "characters" ? { wrap: "clip" } : false,
     lines: split === "lines" ? { wrap: "clip" } : false,
-    words: split === "words" ? { wrap: "clip" } : false,
+    // Letters stay grouped by word, so lines only break between words.
+    words: split === "words" ? { wrap: "clip" } : split === "characters",
   });
 }
 
