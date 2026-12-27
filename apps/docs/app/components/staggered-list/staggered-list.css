@@ -1,0 +1,238 @@
+/*
+ * The Staggered List specimen: names on ruled lines, each set in by as long as it waits. Old
+ * newspapers called this a stepped head. The lines and their waits stay still while the names
+ * enter, leave and travel between them. The rest of the page comes from design-system/patterns.css.
+ */
+
+.sequence {
+  container-type: inline-size;
+  margin-bottom: var(--space-section);
+}
+
+.sequence-rack {
+  --count: 0;
+  --margin: 4.75rem;
+  --name: clamp(2rem, 0.75rem + 6.2cqi, 4rem);
+  /* A millisecond of waiting. The longest wait here, 500, takes the widest name to the right edge. */
+  --ms: calc(
+    max(0px, 100cqi - var(--margin) - 3.6 * var(--name) - var(--space-2) - var(--height-control)) /
+      500
+  );
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: var(--rule-section);
+}
+
+.sequence-rack > * {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-auto-rows: max(1.25 * var(--name), var(--height-control));
+  align-content: start;
+}
+
+/* Lines and names both count the items really in the DOM. A leaving item therefore keeps its line,
+   and the stair changes in the same frame in which the component takes the item away. */
+.sequence-rack:has(li:nth-child(1)) {
+  --count: 1;
+}
+
+.sequence-rack:has(li:nth-child(2)) {
+  --count: 2;
+}
+
+.sequence-rack:has(li:nth-child(3)) {
+  --count: 3;
+}
+
+.sequence-rack:has(li:nth-child(4)) {
+  --count: 4;
+}
+
+.sequence-rack:has(li:nth-child(5)) {
+  --count: 5;
+}
+
+.sequence-rack:has(li:nth-child(6)) {
+  --count: 6;
+}
+
+/* The stair changes at once. The shared reduced-motion rule in globals.css shortens every transition
+   to 0.01ms rather than removing it, which would show the old indents for a frame. */
+.sequence-rack > * > * {
+  --index: 0;
+  --wait: calc(var(--index) * var(--interval));
+
+  transition-property: none;
+}
+
+.sequence-rack > * > :nth-child(2) {
+  --index: 1;
+}
+
+.sequence-rack > * > :nth-child(3) {
+  --index: 2;
+}
+
+.sequence-rack > * > :nth-child(4) {
+  --index: 3;
+}
+
+.sequence-rack > * > :nth-child(5) {
+  --index: 4;
+}
+
+.sequence-rack > * > :nth-child(6) {
+  --index: 5;
+}
+
+.sequence-rack[data-origin="last"] > * > * {
+  --wait: calc((var(--count) - 1 - var(--index)) * var(--interval));
+}
+
+.sequence-lines > * {
+  position: relative;
+  border-bottom: var(--rule-frame);
+  color: var(--color-guide-text);
+  counter-reset: wait calc(var(--wait));
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  line-height: 1;
+}
+
+/* Marks show only on lines that hold an item. Those on the rule cover it. */
+.sequence-lines > * > * {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  opacity: clamp(0, var(--count) - var(--index), 1);
+}
+
+.sequence-lines .sequence-wait {
+  left: var(--margin);
+  width: calc(var(--wait) * var(--ms));
+  border-bottom: 0.25rem solid var(--color-guide);
+}
+
+.sequence-label {
+  padding-bottom: 0.5625rem;
+}
+
+.sequence-label::after {
+  content: "+" counter(wait) " ms";
+}
+
+/* Covers the label on the line that waits 0. */
+.sequence-lines .sequence-start {
+  width: calc(var(--margin) - var(--space-3));
+  padding-bottom: 0.3125rem;
+  border-bottom: 0.25rem solid var(--color-accent);
+  color: var(--color-accent-text);
+  background: var(--color-page);
+  opacity: clamp(0, min(var(--count) - var(--index), 1 - var(--wait)), 1);
+}
+
+/* Reduced motion skips the waits. */
+.sequence-rack[data-reduced-motion="true"] .sequence-wait {
+  border-bottom-style: dashed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sequence-lines .sequence-wait {
+    border-bottom-style: dashed;
+  }
+}
+
+/* Positioned to stack above the lines, which would otherwise take its clicks. An empty marker,
+   unlike none, keeps list semantics in Safari. */
+.sequence-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style-type: "";
+}
+
+.sequence-list > li {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  margin-left: calc(var(--margin) + var(--wait) * var(--ms));
+}
+
+/* While the page hydrates, StaggeredList starts its entrance before it has read this setting. */
+@media (prefers-reduced-motion: reduce) {
+  .sequence-list > li {
+    opacity: 1 !important;
+  }
+}
+
+.sequence-name {
+  display: grid;
+  align-content: center;
+  align-self: stretch;
+  font-family: var(--font-display);
+  font-size: var(--name);
+  font-weight: var(--weight-display);
+  line-height: 1;
+}
+
+/* Lit while it enters or leaves. The style attribute exists only once Anime.js has started, so the
+   server-rendered list is not lit. */
+.sequence-list > li[style]:not([data-state="present"]) .sequence-name {
+  background: var(--color-highlight);
+}
+
+/* The gap keeps the focus ring off the name. */
+.sequence-remove {
+  width: var(--height-control);
+  margin-left: var(--space-2);
+  padding: 0;
+  border-color: transparent;
+  color: var(--color-accent);
+  background: none;
+}
+
+@container (max-width: 36rem) {
+  .sequence-rack {
+    --margin: 3.25rem;
+  }
+
+  .sequence-label::after {
+    content: "+" counter(wait);
+  }
+
+  /* The two short choices share a row, and so do the two buttons. */
+  .sequence .doc-field:nth-child(-n + 2) {
+    width: calc(50% - var(--space-5) / 2);
+  }
+
+  .sequence .doc-switch {
+    width: 100%;
+  }
+
+  .sequence .doc-controls-end .doc-button {
+    flex: 1;
+  }
+}
+
+/* Only reached when a reader enlarges text on a phone. The names need the whole line. */
+@container (max-width: 16rem) {
+  .sequence-rack {
+    --margin: 0rem;
+    --name: 1.375rem;
+  }
+
+  .sequence-label,
+  .sequence-start {
+    display: none;
+  }
+
+  .sequence-remove {
+    margin-left: 0;
+  }
+
+  .sequence .doc-field:nth-child(-n + 2) {
+    width: 100%;
+  }
+}

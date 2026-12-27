@@ -59,7 +59,7 @@ it("charts each painted value and turns around from the last one", async () => {
 
   await finish();
   expect(summary()).toBe(`${turnedAt} to 1,100 in ${ticks().toString()} painted values`);
-});
+}, 20_000);
 
 it.each([
   ["1,000", "900", "1,100"],

@@ -44,14 +44,14 @@ The docs look like a motion timing sheet: ink on paper, square, ruled and typogr
 
 ## Migrating a page
 
-[Text Reveal](../../../apps/docs/app/components/text-reveal/page.tsx) is the pilot and [Number Ticker](../../../apps/docs/app/components/number-ticker/page.tsx) followed. For the next page:
+[Text Reveal](../../../apps/docs/app/components/text-reveal/page.tsx) is the pilot. [Number Ticker](../../../apps/docs/app/components/number-ticker/page.tsx) and [Staggered List](../../../apps/docs/app/components/staggered-list/page.tsx) followed. For the next page:
 
 1. Add `.doc-page` to the root. The site header and delivery panel switch over with it.
 2. Swap page and demo markup to `.doc-*` classes. Keep content, ids, semantics and accessible names.
 3. Delete the page's old rules from `globals.css`, and any compatibility token that loses its last reader.
 4. Compare the other routes before and after; they should not change.
 
-Keep the page around the specimen the same, but design each specimen for its own motion. `.doc-stage` and its grid suit things that move through space. Number Ticker changes a value in place, so it stands on the page with a timing chart instead. Keep marks that only one specimen needs in a stylesheet beside its demo, as [`number-ticker.css`](../../../apps/docs/app/components/number-ticker/number-ticker.css) does. Draw them from what the component really does, not from a second animation.
+Keep the page around the specimen the same, but design each specimen for its own motion. `.doc-stage` and its grid suit things that move through space. Number Ticker changes a value in place, so it stands on the page with a timing chart instead. Staggered List moves items between places, so its places are ruled lines that stay still. Without a `.doc-preview` frame, `.doc-controls` sits between two rules. Keep marks that only one specimen needs in a stylesheet beside its demo, as [`number-ticker.css`](../../../apps/docs/app/components/number-ticker/number-ticker.css) does. Draw them from what the component really does, not from a second animation.
 
 When the last page moves, rename the enlisted classes in the header and delivery panel to `.doc-*` and drop every selector that starts with `.doc-page`.
 

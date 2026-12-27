@@ -351,6 +351,14 @@
   margin-left: auto;
 }
 
+/* A specimen that stands on the page, without a frame, keeps its controls between two rules. */
+:not(.doc-preview) > .doc-controls {
+  margin-block: var(--space-6);
+  padding-inline: 0;
+  border-block: var(--rule-row);
+  font-size: var(--text-supporting);
+}
+
 .doc-stage {
   /* Whole grid units, so the specimen starts on a line. */
   --stage-inset: calc(2 * var(--grid-pitch));
@@ -501,6 +509,12 @@
   margin: 0;
   color: var(--color-text-secondary);
   text-wrap: pretty;
+}
+
+.doc-notes code {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--text-code);
 }
 
 /* Delivery panel on migrated pages. It already carries the section, segmented,
