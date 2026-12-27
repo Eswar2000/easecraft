@@ -1,0 +1,140 @@
+/*
+ * Easecraft documentation design tokens.
+ *
+ * Scope: apps/docs only. The published packages never read these, because
+ * consumers own runtime styling (docs/adr/0003). Motion timing is not defined
+ * here either: layout.tsx sets --duration-* from easecraft-tokens.
+ *
+ * Styles should read the semantic roles. Every token below has a reader and
+ * every solid color in the docs comes from this file; design-system.test.tsx
+ * enforces both. /design-system renders this file, using each group comment as
+ * its heading and note.
+ */
+
+:root {
+  /* Palette. Raw brand values. In styles, prefer the roles below. */
+  --ink: #171715;
+  --paper: #f5f5f0;
+  --signal: #f04421;
+  --cyan: #00c2d1;
+  --yellow: #f4d225;
+
+  /* Surfaces. */
+  --color-page: var(--paper);
+  --color-surface: #ffffff;
+  --color-surface-secondary: #fdfdf9;
+  --color-surface-raised: #ffffff;
+  --color-surface-inverse: var(--ink);
+  --color-surface-disabled: #f2f2ed;
+
+  /* Text. */
+  --color-text: var(--ink);
+  --color-text-secondary: #3d3d38;
+  --color-text-muted: #5c5c54;
+  --color-text-inverse: #ffffff;
+  --color-text-inverse-muted: #b8b8ae;
+
+  /* Borders. --color-border bounds controls, so it holds 3:1; dividers are decorative. */
+  --color-border-strong: var(--ink);
+  --color-border: #77776e;
+  --color-divider: #c9c9bf;
+  --color-divider-inverse: rgb(255 255 255 / 24%);
+
+  /* Accents. Plain accents are for graphics; only the -text variants are readable as type. */
+  --color-accent: var(--signal);
+  --color-accent-text: #ab2912;
+  --color-guide-line: rgb(0 194 209 / 10%);
+  --color-guide-text: #005965;
+  --color-highlight: var(--yellow);
+
+  /* Interaction and feedback. */
+  --color-action: var(--ink);
+  --color-hover: var(--yellow);
+  --color-hover-quiet: #fcf2be;
+  --color-active: var(--signal);
+  --color-selected: var(--ink);
+  --color-focus: #003b46;
+  --color-focus-inverse: var(--cyan);
+  --color-success: #08756c;
+  --color-error: #ab2912;
+
+  /*
+   * Type. Display speaks, body explains, mono measures. --leading-display stays at
+   * 1.05 because anything tighter cuts descenders inside TextReveal's clip boxes.
+   */
+  --font-display: var(--font-bricolage, "Bricolage Grotesque"), sans-serif;
+  --font-body: var(--font-source-sans, "Source Sans 3"), sans-serif;
+  --font-mono: var(--font-plex-mono, "IBM Plex Mono"), monospace;
+
+  --text-display: clamp(2.5rem, 1.05rem + 5.8vw, 5.25rem);
+  --text-page: clamp(2.75rem, 1.95rem + 3.2vw, 4.5rem);
+  --text-section: clamp(1.625rem, 1.45rem + 0.7vw, 2rem);
+  --text-lead: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --text-body: 1.0625rem;
+  --text-supporting: 0.9375rem;
+  --text-code: 0.875rem;
+  --text-label: 0.8125rem;
+
+  --leading-display: 1.05;
+  --leading-heading: 1.15;
+  --leading-control: 1.3;
+  --leading-body: 1.6;
+  --leading-code: 1.7;
+
+  --weight-display: 700;
+  --weight-strong: 600;
+  --weight-label: 500;
+
+  --tracking-display: -0.03em;
+  --tracking-heading: -0.015em;
+
+  /* Space. 4px base. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-gutter: clamp(1rem, 4vw, 2.5rem);
+  --space-section: clamp(3rem, 6vw, 5rem);
+
+  /* Shape. Rule weight carries hierarchy: section, then frame, then row. */
+  --rule-section: 2px solid var(--color-border-strong);
+  --rule-frame: 1px solid var(--color-border-strong);
+  --rule-row: 1px solid var(--color-divider);
+  --radius-control: 2px;
+  --radius-round: 999px;
+  --elevation-raised: 0.5rem 0.5rem 0 var(--color-highlight);
+  --elevation-overlay: 0.75rem 0.75rem 0 var(--color-highlight);
+
+  /* Layout. */
+  --width-page: 80rem;
+  --width-detail: 73.75rem;
+  --width-workbench: 92.5rem;
+  --width-reading: 40rem;
+  --height-header: 4.125rem;
+  --height-stage: clamp(20rem, 40vw, 30rem);
+  --height-card-stage: 13.75rem;
+  --height-control: 2.5rem;
+  --grid-pitch: 2rem;
+
+  /*
+   * Compatibility. Names for pages that still use the pre-pattern styles in
+   * globals.css. Do not use them in new styles; delete each with its last reader.
+   */
+  --panel: var(--color-surface);
+  --muted: var(--color-text-muted);
+  --line: var(--color-divider);
+  --control-border: var(--color-border);
+  --signal-text: var(--color-accent-text);
+  --size-label: 0.75rem;
+  --size-control: 0.8125rem;
+}
+
+/* Touch layouts get larger targets. */
+@media (max-width: 700px) {
+  :root {
+    --height-control: 2.75rem;
+  }
+}

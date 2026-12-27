@@ -1,0 +1,144 @@
+/* Layout for the internal /design-system page. Nothing else loads this file. */
+
+.reference-stack {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-6);
+}
+
+.reference-stack h3 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+}
+
+.reference-stack > p,
+.reference-stack h3 + p {
+  max-width: var(--width-reading);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.reference-stack h3 ~ .doc-table {
+  margin-top: var(--space-4);
+}
+
+.reference-stack .doc-preview {
+  margin: 0;
+}
+
+.reference-stack ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reference-stack li code {
+  overflow-wrap: anywhere;
+}
+
+.reference-stack .reference-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.reference-swatches li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.reference-swatches li::before {
+  height: var(--space-7);
+  border: var(--rule-frame);
+  /* Half white, half ink behind the swatch, so translucent tokens show on both. */
+  background:
+    linear-gradient(var(--swatch) 0 0),
+    linear-gradient(90deg, var(--color-surface) 50%, var(--color-surface-inverse) 0);
+  content: "";
+}
+
+.reference-swatches code,
+.reference-rows code {
+  font-size: var(--text-label);
+  line-height: var(--leading-control);
+}
+
+.reference-swatches code + code,
+.reference-rows code + code {
+  color: var(--color-text-muted);
+}
+
+/* Token name and value in the margin, the thing itself on the right */
+.reference-rows li {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-bottom: var(--rule-row);
+}
+
+.reference-rows li > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.reference-rows .doc-title {
+  margin: 0;
+}
+
+/* Narrow enough to wrap, so leading shows. */
+.reference-sample {
+  max-width: 24rem;
+}
+
+.reference-bar {
+  display: block;
+  width: min(var(--bar), 100%);
+  height: var(--space-4);
+  background: var(--color-text);
+}
+
+.reference-rule {
+  display: block;
+  border-top: var(--rule);
+}
+
+.reference-shape {
+  display: block;
+  width: 7.5rem;
+  height: var(--space-7);
+  border: var(--rule-frame);
+  background: var(--color-surface-raised);
+}
+
+.reference-chip {
+  display: inline-block;
+  margin: 0 var(--space-2) var(--space-2) 0;
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid transparent;
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.reference-states td {
+  vertical-align: middle;
+}
+
+.reference-specimen {
+  width: min(100%, 24rem);
+  padding: var(--space-5);
+}
+
+.reference-specimen p {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .reference-rows li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
