@@ -25,6 +25,8 @@ const apiRows = [
   ["getValue", "(item) => string", "required", "Stable, unique value (empty string allowed)"],
   ["getLabel", "(item) => ReactNode", "required", "Tab label renderer"],
   ["children", "(item) => ReactNode", "required", "Selected panel renderer"],
+  ["aria-label", "string", "none", "Name of the tab list"],
+  ["aria-labelledby", "string", "none", "Element that names the tab list"],
   ["value", "string", "uncontrolled", "Controlled selected value"],
   ["defaultValue", "string", "first enabled", "Initial uncontrolled value"],
   ["onValueChange", "(value) => void", "none", "Selection callback"],
@@ -41,16 +43,18 @@ const apiRows = [
 
 export default function AnimatedTabsPage() {
   return (
-    <div className="site-shell">
+    <div className="site-shell doc-page">
       <SiteHeader page="component" />
 
-      <main className="component-detail-main">
-        <section className="component-detail-heading" aria-labelledby="component-title">
+      <main className="doc-main">
+        <section className="doc-header" aria-labelledby="component-title">
           <div>
-            <p className="eyebrow">Component / Layout</p>
-            <h1 id="component-title">Animated Tabs</h1>
+            <p className="doc-label">Component / Layout</p>
+            <h1 className="doc-title" id="component-title">
+              Animated Tabs
+            </h1>
           </div>
-          <p>
+          <p className="doc-lead">
             Navigate linked views with complete tab semantics, roving focus, automatic or manual
             activation, and a measured indicator that follows selection without obscuring focus.
           </p>
@@ -62,23 +66,26 @@ export default function AnimatedTabsPage() {
           <ComponentDeliveryPanel slug="animated-tabs" />
         </div>
 
-        <section className="component-doc-band usage-band" aria-labelledby="usage-title">
-          <div>
-            <p className="eyebrow">Package usage</p>
-            <h2 id="usage-title">Use it</h2>
-          </div>
-          <pre>
-            <code>{usageCode}</code>
-          </pre>
+        <section className="doc-section" aria-labelledby="usage-title">
+          <h2 className="doc-section-title" id="usage-title">
+            Use it
+          </h2>
+          <figure className="doc-code">
+            <figcaption className="doc-label" id="usage-caption">
+              Package usage
+            </figcaption>
+            <pre aria-labelledby="usage-caption" role="group">
+              <code>{usageCode}</code>
+            </pre>
+          </figure>
         </section>
 
-        <section className="component-doc-band" id="api" aria-labelledby="api-title">
-          <div>
-            <p className="eyebrow">Typed contract</p>
-            <h2 id="api-title">API</h2>
-          </div>
-          <div className="api-table-wrap">
-            <table>
+        <section className="doc-section" id="api" aria-labelledby="api-title">
+          <h2 className="doc-section-title" id="api-title">
+            API
+          </h2>
+          <div aria-labelledby="api-title" className="doc-table-wrap" role="group">
+            <table className="doc-table">
               <thead>
                 <tr>
                   <th scope="col">Prop</th>
@@ -90,9 +97,15 @@ export default function AnimatedTabsPage() {
               <tbody>
                 {apiRows.map(([prop, type, defaultValue, purpose]) => (
                   <tr key={prop}>
-                    <th scope="row">{prop}</th>
-                    <td>{type}</td>
-                    <td>{defaultValue}</td>
+                    <th scope="row">
+                      <code>{prop}</code>
+                    </th>
+                    <td>
+                      <code>{type}</code>
+                    </td>
+                    <td>
+                      <code>{defaultValue}</code>
+                    </td>
                     <td>{purpose}</td>
                   </tr>
                 ))}
@@ -101,16 +114,11 @@ export default function AnimatedTabsPage() {
           </div>
         </section>
 
-        <section
-          className="component-doc-band accessibility-band"
-          id="accessibility"
-          aria-labelledby="accessibility-title"
-        >
-          <div>
-            <p className="eyebrow">Release requirement</p>
-            <h2 id="accessibility-title">Accessibility</h2>
-          </div>
-          <dl>
+        <section className="doc-section" id="accessibility" aria-labelledby="accessibility-title">
+          <h2 className="doc-section-title" id="accessibility-title">
+            Accessibility
+          </h2>
+          <dl className="doc-notes">
             <div>
               <dt>Semantic linkage</dt>
               <dd>
@@ -119,12 +127,23 @@ export default function AnimatedTabsPage() {
               </dd>
             </div>
             <div>
+              <dt>Name</dt>
+              <dd>Name the tab list with aria-label, or point aria-labelledby at a heading.</dd>
+            </div>
+            <div>
               <dt>Keyboard</dt>
               <dd>Arrow keys, Home, and End move focus while disabled tabs are skipped.</dd>
             </div>
             <div>
               <dt>Activation</dt>
               <dd>Automatic mode selects on focus; manual mode waits for Enter or Space.</dd>
+            </div>
+            <div>
+              <dt>Focus</dt>
+              <dd>
+                If focus is inside the open panel when the selection changes, it moves to the new
+                panel.
+              </dd>
             </div>
             <div>
               <dt>Reduced motion</dt>
