@@ -1,0 +1,115 @@
+/*
+ * The Number Ticker specimen: a number in fixed columns above its timing chart, the line
+ * animators draw between two key poses with a tick for every in-between. The rest of the page
+ * comes from design-system/patterns.css.
+ */
+
+.ticker {
+  /* The advance of every Plex Mono character, signs and separators included. */
+  --column: 0.6em;
+  /* Eight columns fill the page's column. Shorter numbers stop growing here. */
+  --size-largest: calc(var(--width-detail) / 4.8);
+
+  container-type: inline-size;
+  margin-bottom: var(--space-section);
+}
+
+/* Aligned right, so ones stay put and new places open on the left. It is always as tall as a
+   five-column number, so the chart stays where it is when a longer one is set smaller. */
+.ticker-register {
+  display: flex;
+  min-height: min(100cqi / 3, var(--size-largest));
+  align-items: end;
+  justify-content: end;
+}
+
+/* The highlight fills the cells that one end has and the other lacks, such as the thousands or
+   the minus sign. It follows the width of the text, so it lights as the boundary is crossed.
+   Its height is Plex Mono's cap height plus the margin the numerals have at their sides. */
+.ticker-value {
+  background: linear-gradient(var(--color-highlight) 0 0) 0 0.137em /
+    calc(100% - var(--shared-columns) * var(--column)) 0.778em no-repeat;
+  font-family: var(--font-mono);
+  font-size: min(100cqi / (max(5, var(--columns)) * 0.6), var(--size-largest));
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-label);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ticker-chart {
+  position: relative;
+  height: var(--space-7);
+  margin-top: var(--space-5);
+  border-bottom: var(--rule-frame);
+}
+
+/* Marks are borders, because forced-colors mode drops backgrounds. */
+.ticker-chart :where(i, span) {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  border-left: 2px solid var(--color-text);
+  translate: -50%;
+}
+
+.ticker-ticks {
+  inset: 0;
+  border: 0;
+  translate: none;
+}
+
+.ticker-ticks i {
+  height: 50%;
+  border-left-width: 1px;
+}
+
+.ticker-boundary {
+  left: 50%;
+  border-color: var(--color-guide);
+}
+
+.ticker-start {
+  left: var(--start, 0%);
+  border-width: 0.25rem;
+  border-color: var(--color-accent);
+}
+
+.ticker-needle {
+  left: var(--now, 100%);
+}
+
+.ticker-ends {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  margin-top: var(--space-3);
+}
+
+.ticker-ends button {
+  justify-self: start;
+}
+
+.ticker-ends button:last-child {
+  justify-self: end;
+}
+
+.ticker-ends span {
+  color: var(--color-guide-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-control);
+}
+
+/* Only reached when a reader enlarges text on a phone: both ends no longer fit on one line. */
+@container (max-width: 16rem) {
+  .ticker-ends {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .ticker-ends span {
+    justify-self: center;
+  }
+}

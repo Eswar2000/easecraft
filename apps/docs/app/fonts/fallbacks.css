@@ -1,0 +1,32 @@
+/*
+ * Arial, resized to fill the same space as each web font, so the page does not move when the fonts
+ * arrive. next/font/local can work these numbers out, but it measures the weight a variable font
+ * starts from (200 for the body font, 800 for the display font) and the page then jumps. These are
+ * the numbers next/font/google used for the same typefaces.
+ */
+@font-face {
+  font-family: "display-fallback";
+  src: local("Arial");
+  ascent-override: 88.21%;
+  descent-override: 25.61%;
+  line-gap-override: 0%;
+  size-adjust: 105.43%;
+}
+
+@font-face {
+  font-family: "body-fallback";
+  src: local("Arial");
+  ascent-override: 109.21%;
+  descent-override: 42.66%;
+  line-gap-override: 0%;
+  size-adjust: 93.76%;
+}
+
+@font-face {
+  font-family: "mono-fallback";
+  src: local("Arial");
+  ascent-override: 76.16%;
+  descent-override: 20.43%;
+  line-gap-override: 0%;
+  size-adjust: 134.59%;
+}

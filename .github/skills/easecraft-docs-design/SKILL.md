@@ -27,7 +27,7 @@ Use for the Next.js App Router application in `apps/docs`: discovery, component 
 
 ## Practical example
 
-When adding a component detail page, use the existing App Router page structure: a real demo, registry-backed delivery panel, package usage example, typed API reference, and accessibility behavior. Do not invent an install command or copy-source file list locally.
+When adding a component detail page, use the existing App Router page structure: a real demo, registry-backed delivery panel, package usage example, typed API reference, and accessibility behavior. Do not invent an install command or copy-source file list locally. Start from [Text Reveal](../../../apps/docs/app/components/text-reveal/page.tsx), the first page on the shared `.doc-*` patterns described in [easecraft-design-system](../easecraft-design-system/SKILL.md).
 
 ## Related skills
 

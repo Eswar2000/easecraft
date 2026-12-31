@@ -99,4 +99,4 @@ Participation in this project is governed by the [Code of Conduct](CODE_OF_CONDU
 
 ## License
 
-Easecraft is licensed under the [MIT License](LICENSE).
+Easecraft is licensed under the [MIT License](LICENSE). The documentation site's [web fonts](apps/docs/app/fonts/README.md) are under the SIL Open Font License 1.1.

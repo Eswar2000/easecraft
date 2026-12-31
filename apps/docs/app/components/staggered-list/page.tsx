@@ -11,9 +11,13 @@ export const metadata: Metadata = {
 
 const usageCode = `import { StaggeredList } from "easecraft";
 
+// Keep getKey and the items array the same between renders. A new one
+// restarts any motion in progress.
+const getKey = (project: Project) => project.id;
+
 <StaggeredList
   items={projects}
-  getKey={(project) => project.id}
+  getKey={getKey}
   preset="fade-rise"
 >
   {(project) => <ProjectCard project={project} />}
@@ -27,6 +31,7 @@ const apiRows = [
   ["preset", '"fade" | "rise" | "fade-rise"', '"fade-rise"', "Entry and exit treatment"],
   ["interval", "stagger token | number", '"normal"', "Delay between item starts"],
   ["maxDelay", "duration token | number", '"slow"', "Maximum stagger span"],
+  ["delay", "number", "0", "Wait before entries start, in ms"],
   ["duration", "duration token | number", '"normal"', "Entry and reorder duration"],
   ["exitDuration", "duration token | number", '"fast"', "Removal duration"],
   ["order", '"forward" | "reverse"', '"forward"', "Stagger origin"],
@@ -38,16 +43,18 @@ const apiRows = [
 
 export default function StaggeredListPage() {
   return (
-    <div className="site-shell">
+    <div className="site-shell doc-page">
       <SiteHeader page="component" />
 
-      <main className="component-detail-main">
-        <section className="component-detail-heading" aria-labelledby="component-title">
+      <main className="doc-main">
+        <section className="doc-header" aria-labelledby="component-title">
           <div>
-            <p className="eyebrow">Component / Layout</p>
-            <h1 id="component-title">Staggered List</h1>
+            <p className="doc-label">Component / Layout</p>
+            <h1 className="doc-title" id="component-title">
+              Staggered List
+            </h1>
           </div>
-          <p>
+          <p className="doc-lead">
             Insert, remove, and reorder keyed data while preserving semantic list markup, DOM
             identity, and keyboard focus. Long sequences stay bounded by a maximum stagger span.
           </p>
@@ -59,23 +66,26 @@ export default function StaggeredListPage() {
           <ComponentDeliveryPanel slug="staggered-list" />
         </div>
 
-        <section className="component-doc-band usage-band" aria-labelledby="usage-title">
-          <div>
-            <p className="eyebrow">Package usage</p>
-            <h2 id="usage-title">Use it</h2>
-          </div>
-          <pre>
-            <code>{usageCode}</code>
-          </pre>
+        <section className="doc-section" aria-labelledby="usage-title">
+          <h2 className="doc-section-title" id="usage-title">
+            Use it
+          </h2>
+          <figure className="doc-code">
+            <figcaption className="doc-label" id="usage-caption">
+              Package usage
+            </figcaption>
+            <pre aria-labelledby="usage-caption" role="group">
+              <code>{usageCode}</code>
+            </pre>
+          </figure>
         </section>
 
-        <section className="component-doc-band" id="api" aria-labelledby="api-title">
-          <div>
-            <p className="eyebrow">Typed contract</p>
-            <h2 id="api-title">API</h2>
-          </div>
-          <div className="api-table-wrap">
-            <table>
+        <section className="doc-section" id="api" aria-labelledby="api-title">
+          <h2 className="doc-section-title" id="api-title">
+            API
+          </h2>
+          <div aria-labelledby="api-title" className="doc-table-wrap" role="group">
+            <table className="doc-table">
               <thead>
                 <tr>
                   <th scope="col">Prop</th>
@@ -87,9 +97,15 @@ export default function StaggeredListPage() {
               <tbody>
                 {apiRows.map(([prop, type, defaultValue, purpose]) => (
                   <tr key={prop}>
-                    <th scope="row">{prop}</th>
-                    <td>{type}</td>
-                    <td>{defaultValue}</td>
+                    <th scope="row">
+                      <code>{prop}</code>
+                    </th>
+                    <td>
+                      <code>{type}</code>
+                    </td>
+                    <td>
+                      <code>{defaultValue}</code>
+                    </td>
                     <td>{purpose}</td>
                   </tr>
                 ))}
@@ -98,16 +114,11 @@ export default function StaggeredListPage() {
           </div>
         </section>
 
-        <section
-          className="component-doc-band accessibility-band"
-          id="accessibility"
-          aria-labelledby="accessibility-title"
-        >
-          <div>
-            <p className="eyebrow">Release requirement</p>
-            <h2 id="accessibility-title">Accessibility</h2>
-          </div>
-          <dl>
+        <section className="doc-section" id="accessibility" aria-labelledby="accessibility-title">
+          <h2 className="doc-section-title" id="accessibility-title">
+            Accessibility
+          </h2>
+          <dl className="doc-notes">
             <div>
               <dt>List semantics</dt>
               <dd>The host remains a real unordered or ordered list with one list item per key.</dd>

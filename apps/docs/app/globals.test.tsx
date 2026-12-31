@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { ComponentExplorer } from "./component-explorer";
+import TextRevealPage from "./components/text-reveal/page";
 import { CompositionPreview } from "./compositions/composition-preview";
 import { parsePlaygroundState, playgroundContrasts } from "./playground/playground-state";
 import { PlaygroundWorkbench } from "./playground/playground-workbench";
@@ -13,10 +14,10 @@ import { PlaygroundWorkbench } from "./playground/playground-workbench";
 const stylesheet = document.createElement("style");
 
 beforeAll(() => {
-  stylesheet.textContent = readFileSync(
-    resolve(import.meta.dirname, "globals.css"),
-    "utf8",
-  ).replace(/^@import .+$/mu, "");
+  // The same order as layout.tsx.
+  stylesheet.textContent = ["design-system/tokens.css", "globals.css", "design-system/patterns.css"]
+    .map((path) => readFileSync(resolve(import.meta.dirname, path), "utf8"))
+    .join("\n");
   document.head.append(stylesheet);
 });
 
@@ -95,6 +96,55 @@ it("keeps explorer metadata, badges and keyboard focus visible on paper and pane
   checkFocus(".brand", paper);
   checkFocus(".search-field input", panel);
   checkFocus(".motion-switch input", panel, ".motion-switch span");
+});
+
+it("keeps pattern labels, code and focus visible on every surface of a migrated page", () => {
+  document.body.innerHTML = renderToStaticMarkup(<TextRevealPage />);
+  const page = value(getComputedStyle(element(".doc-page")), "background");
+  const panel = value(getComputedStyle(element(".doc-preview")), "background");
+  const code = value(getComputedStyle(element(".doc-code")), "background");
+  checkLabel(".doc-header .doc-label", page);
+  checkLabel(".release-status", page);
+  checkLabel(".doc-table td code", page);
+  checkLabel(".composition-dependency-list dd", page);
+  checkLabel(".composition-plan-heading .composition-copy-button", page);
+  checkLabel(".doc-field", panel);
+  checkLabel(".doc-code pre", code);
+  checkFocus(".doc-button", panel);
+  checkFocus(".doc-switch input", panel, ".doc-switch span");
+  checkFocus(".composition-command-block .composition-copy-button", code);
+});
+
+it("scrolls keyboard focus and its ring clear of the sticky header at any text size", () => {
+  document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
+  const header = value(getComputedStyle(element(".site-header")), "min-height");
+  const offset = value(getComputedStyle(document.documentElement), "scroll-padding-block");
+  const ring = 6 / 16;
+
+  expect(header).toMatch(/^[\d.]+rem$/u);
+  // Only em will do: WebKit counts rem on html as 16px whatever the text size.
+  expect(offset).toMatch(/^[\d.]+em /u);
+  expect(Number.parseFloat(offset)).toBeGreaterThanOrEqual(Number.parseFloat(header) + ring);
+});
+
+it("drops that offset while the menu button has focus, so closing the menu keeps the page still", () => {
+  document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
+  element(".site-menu-trigger").focus();
+
+  expect(value(getComputedStyle(document.documentElement), "scroll-padding-top")).toBe("0px");
+});
+
+it.each([
+  [".doc-display", TextRevealPage],
+  [".preview-copy", ComponentExplorer],
+  [".playground-text-preview", PlaygroundWorkbench],
+] as const)("leaves %s room inside the boxes TextReveal clips it to", (selector, Page) => {
+  document.body.innerHTML = renderToStaticMarkup(<Page />);
+  const style = getComputedStyle(element(selector));
+  // Negative tracking cuts the right edge off glyphs; tighter leading cuts descenders.
+  const tracking = Number.parseFloat(value(style, "letter-spacing")) || 0;
+  expect(tracking).toBeGreaterThanOrEqual(0);
+  expect(Number.parseFloat(value(style, "line-height"))).toBeGreaterThanOrEqual(1.05);
 });
 
 it("preserves readable feature states on both light and recommended pricing plans", () => {

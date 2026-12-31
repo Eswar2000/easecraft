@@ -1,0 +1,707 @@
+/*
+ * Documentation presentation patterns, built only from tokens.css.
+ *
+ * To migrate a page: add .doc-page to its root, swap in these classes, then
+ * delete the page's old rules from globals.css.
+ *
+ * Selectors that start with .doc-page enlist shared components (site header,
+ * delivery panel) that unmigrated pages still render in the old style. When the
+ * last page moves over, rename those classes in the component and drop them here.
+ */
+
+/* Page: plain paper. Only stages are ruled, so the grid marks where things move. */
+
+.doc-page {
+  background: var(--color-page);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  overflow-wrap: break-word;
+}
+
+.doc-main {
+  width: min(var(--width-detail), 100% - 2 * var(--space-gutter));
+  padding-block: var(--space-section) 0;
+}
+
+/* The header shares the page's column, so the brand and the title line up. */
+.doc-page .site-header {
+  padding-inline: max(var(--space-gutter), (100% - var(--width-detail)) / 2);
+}
+
+/* Page header. Here and in sections, min-content stops enlarged headings spilling over. */
+
+.doc-header {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 27rem);
+  gap: var(--space-5) var(--space-7);
+  align-items: end;
+  align-items: last baseline;
+  margin-bottom: var(--space-7);
+}
+
+.doc-title {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-page);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+}
+
+.doc-lead {
+  max-width: var(--width-reading);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-lead);
+  text-wrap: pretty;
+}
+
+/* Metadata label */
+
+.doc-label,
+.doc-page .release-status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-control);
+  text-transform: none;
+}
+
+/* A boxed yellow tag would read as a hovered button. */
+.doc-page .release-status {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow-wrap: anywhere;
+}
+
+/* Section: a heavy rule, a heading in the margin, content in the wide column */
+
+.doc-section,
+.doc-page .composition-delivery {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 3fr);
+  gap: var(--space-5) var(--space-7);
+  padding-block: var(--space-5) var(--space-section);
+  border: 0;
+  border-top: var(--rule-section);
+  background: none;
+}
+
+.doc-section-title,
+.doc-page .composition-delivery h2 {
+  align-self: start;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+/* Navigation item and text link: a highlighter stroke on hover, vermilion when current */
+
+.doc-nav-item,
+.doc-page .site-header nav a {
+  color: var(--color-text);
+  font-size: var(--text-supporting);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.doc-nav-item[aria-current="page"],
+.doc-page .site-header nav a[aria-current="page"],
+.doc-link {
+  text-decoration: underline 2px var(--color-accent);
+  text-underline-offset: 0.3em;
+}
+
+.doc-link {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .doc-nav-item:hover,
+  .doc-page .site-header nav a:hover,
+  .doc-link:hover {
+    background: linear-gradient(var(--color-hover) 0 0) 0 85% / 100% 0.5em no-repeat;
+  }
+}
+
+/* Buttons: one primary per surface, any number of secondaries, links for the rest */
+
+.doc-button,
+.doc-page .composition-copy-button {
+  display: inline-flex;
+  min-height: var(--height-control);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border: var(--rule-frame);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-size: var(--text-supporting);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-control);
+  white-space: nowrap;
+  transition:
+    color var(--duration-instant) ease-out,
+    background-color var(--duration-instant) ease-out;
+}
+
+.doc-button-primary {
+  color: var(--color-text-inverse);
+  background: var(--color-action);
+}
+
+@media (hover: hover) {
+  .doc-button:hover,
+  .doc-page .composition-copy-button:hover {
+    color: var(--color-text);
+    background: var(--color-hover);
+  }
+}
+
+/* Toggles switch at once, like a segmented choice. Fading ink and white past each other would
+   hide both labels halfway. */
+.doc-button[aria-pressed] {
+  transition: none;
+}
+
+.doc-button[aria-pressed="true"] {
+  color: var(--color-text-inverse);
+  background: var(--color-selected);
+}
+
+.doc-button:active,
+.doc-page .composition-copy-button:active {
+  color: var(--color-text);
+  background: var(--color-active);
+}
+
+.doc-button:disabled,
+.doc-page .composition-copy-button:disabled {
+  border: 1px dashed var(--color-border);
+  color: var(--color-text-muted);
+  background: var(--color-surface-disabled);
+  cursor: not-allowed;
+}
+
+.doc-button[data-success="true"],
+.doc-page .composition-copy-button[data-success="true"] {
+  border-color: var(--color-success);
+  color: var(--color-text-inverse);
+  background: var(--color-success);
+}
+
+/* Controls: a labelled field, a segmented choice and a switch */
+
+.doc-field {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-supporting);
+  line-height: var(--leading-control);
+}
+
+/* The group wraps when its text is enlarged. Each button draws its top and left edge as a
+   divider; the outermost edges sit under the frame and are clipped. */
+.doc-segmented,
+.doc-page :is(.composition-delivery-tabs, .composition-package-managers) {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.doc-segmented button,
+.doc-page :is(.composition-delivery-tabs, .composition-package-managers) button {
+  min-height: calc(var(--height-control) - 1px);
+  flex: 1 0 auto;
+  margin: -1px 0 0 -1px;
+  padding: 0 var(--space-4);
+  border: solid var(--color-border);
+  border-width: 1px 0 0 1px;
+  border-radius: 0;
+  color: var(--color-text);
+  background: none;
+  font-size: var(--text-supporting);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-control);
+  white-space: nowrap;
+}
+
+.doc-segmented button {
+  text-transform: capitalize;
+}
+
+@media (hover: hover) {
+  .doc-segmented button:hover,
+  .doc-page :is(.composition-delivery-tabs, .composition-package-managers) button:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.doc-segmented button:active,
+.doc-page :is(.composition-delivery-tabs, .composition-package-managers) button:active {
+  color: var(--color-text);
+  background: var(--color-active);
+}
+
+.doc-segmented button[aria-pressed="true"],
+.doc-page
+  :is(.composition-delivery-tabs, .composition-package-managers)
+  button[aria-pressed="true"] {
+  color: var(--color-text-inverse);
+  background: var(--color-selected);
+}
+
+.doc-switch {
+  position: relative;
+  display: inline-flex;
+  min-height: var(--height-control);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-supporting);
+  line-height: var(--leading-control);
+  cursor: pointer;
+}
+
+.doc-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.doc-switch span {
+  position: relative;
+  width: 2.5rem;
+  height: 1.375rem;
+  flex: none;
+  border: var(--rule-frame);
+  border-radius: var(--radius-round);
+  background: var(--color-surface);
+}
+
+/* The knob is all border: forced-colors mode drops backgrounds but keeps borders. */
+.doc-switch span::after {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  border: 0.4375rem solid var(--color-text);
+  border-radius: var(--radius-round);
+  content: "";
+  transition: transform var(--duration-fast) ease-out;
+}
+
+@media (hover: hover) {
+  .doc-switch:hover span {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.doc-switch input:checked + span {
+  background: var(--color-highlight);
+}
+
+.doc-switch input:checked + span::after {
+  transform: translateX(1.125rem);
+}
+
+.doc-switch input:disabled + span {
+  border-style: dashed;
+  background: var(--color-surface-disabled);
+}
+
+/* Interactive preview: a control bar over a ruled stage */
+
+.doc-preview {
+  margin-bottom: var(--space-section);
+  border: var(--rule-frame);
+  background: var(--color-surface);
+}
+
+.doc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--rule-frame);
+}
+
+.doc-controls-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-left: auto;
+}
+
+/* A specimen that stands on the page, without a frame, keeps its controls between two rules. */
+:not(.doc-preview) > .doc-controls {
+  margin-block: var(--space-6);
+  padding-inline: 0;
+  border-block: var(--rule-row);
+  font-size: var(--text-supporting);
+}
+
+.doc-stage {
+  /* Whole grid units, so the specimen starts on a line. */
+  --stage-inset: calc(2 * var(--grid-pitch));
+
+  position: relative;
+  display: grid;
+  min-height: var(--height-stage);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+  padding: var(--space-6) var(--stage-inset);
+  background:
+    linear-gradient(var(--color-guide-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-guide-line) 1px, transparent 1px),
+    var(--color-surface-secondary);
+  background-size: var(--grid-pitch) var(--grid-pitch);
+}
+
+/* The timing ruler: a tick on every grid line, short ticks at quarters, and a
+   vermilion marker where the specimen starts. */
+.doc-stage::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.75rem;
+  background:
+    linear-gradient(var(--color-accent) 0 0) var(--stage-inset) 0 / 0.25rem 100% no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      var(--color-border-strong) 0 1px,
+      transparent 1px var(--grid-pitch)
+    ),
+    repeating-linear-gradient(
+        90deg,
+        var(--color-border) 0 1px,
+        transparent 1px calc(var(--grid-pitch) / 4)
+      )
+      0 0 / 100% 50% no-repeat;
+  content: "";
+}
+
+/* The object under inspection. One per stage. */
+.doc-specimen {
+  border: var(--rule-frame);
+  background: var(--color-surface-raised);
+  box-shadow: var(--elevation-raised);
+}
+
+/* Specimen type. TextReveal clips each line, word or letter to its own box, so negative
+   tracking here would slice the right edge off glyphs. */
+.doc-display {
+  max-width: 11em;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  font-weight: var(--weight-display);
+  letter-spacing: 0;
+  line-height: var(--leading-display);
+}
+
+/* Code surface */
+
+.doc-code,
+.doc-page .composition-command-block {
+  --color-focus: var(--color-focus-inverse);
+
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-inverse);
+  background: var(--color-surface-inverse);
+}
+
+.doc-code figcaption {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-divider-inverse);
+  color: var(--color-text-inverse-muted);
+}
+
+.doc-code pre {
+  margin: 0;
+  padding: var(--space-5);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: var(--leading-code);
+}
+
+/* Reference table: horizontal rules only, code set as code */
+
+.doc-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-supporting);
+  line-height: 1.5;
+}
+
+.doc-table th,
+.doc-table td {
+  padding: var(--space-3) var(--space-5) var(--space-3) 0;
+  border-bottom: var(--rule-row);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.doc-table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.doc-table thead th {
+  padding-top: 0;
+  border-bottom: var(--rule-frame);
+}
+
+.doc-table th {
+  font-weight: var(--weight-strong);
+}
+
+.doc-table code {
+  font-size: var(--text-code);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+}
+
+.doc-table td code {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+/* Notes: a two-up definition list */
+
+.doc-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-6);
+  margin: 0;
+}
+
+.doc-notes dt {
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-strong);
+}
+
+.doc-notes dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.doc-notes code {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--text-code);
+}
+
+/* Delivery panel on migrated pages. It already carries the section, segmented,
+   button and code patterns above; this only arranges its parts. */
+
+.doc-page .composition-delivery .eyebrow {
+  display: none;
+}
+
+.doc-page .composition-delivery-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.doc-page .composition-delivery-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.doc-page :is(.composition-command-panel, .composition-plan-panel) {
+  padding: 0;
+  border: 0;
+}
+
+.doc-page .composition-command-panel {
+  grid-column: 1 / -1;
+}
+
+.doc-page .composition-command-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-block: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+}
+
+.doc-page .composition-command-block pre {
+  min-height: 0;
+  flex: 1 1 16rem;
+  padding: 0;
+  font-size: var(--text-code);
+  line-height: var(--leading-code);
+}
+
+.doc-page .composition-command-block .composition-copy-button {
+  position: static;
+  border-color: var(--color-surface);
+}
+
+.doc-page .composition-command-panel p {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting);
+}
+
+.doc-page .composition-command-panel .composition-copy-status {
+  min-height: 1.3em;
+  margin-top: var(--space-2);
+  color: var(--color-success);
+  font-size: var(--text-label);
+  text-transform: none;
+}
+
+.doc-page .composition-command-panel .composition-copy-status[data-error="true"] {
+  color: var(--color-error);
+}
+
+.doc-page .composition-plan-heading {
+  min-height: var(--height-control);
+  margin: 0;
+}
+
+.doc-page .composition-plan-panel h3 {
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  text-transform: none;
+}
+
+.doc-page .composition-plan-panel > h3 {
+  display: flex;
+  min-height: var(--height-control);
+  align-items: center;
+}
+
+.doc-page :is(.composition-file-list, .composition-dependency-list) {
+  gap: 0;
+  margin-top: var(--space-2);
+  border-top: var(--rule-frame);
+}
+
+.doc-page :is(.composition-file-list li, .composition-dependency-list div) {
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: var(--rule-row);
+}
+
+.doc-page .composition-dependency-list div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.doc-page :is(.composition-file-list, .composition-dependency-list) :is(span, dd, code, dt) {
+  font-size: var(--text-label);
+  text-transform: none;
+}
+
+.doc-page :is(.composition-file-list span, .composition-dependency-list dd) {
+  color: var(--color-text-muted);
+}
+
+.doc-page .composition-file-copy-button {
+  width: var(--height-control);
+  padding: 0;
+}
+
+/* Responsive. Sections stack before their tables get cramped. */
+
+@media (max-width: 1040px) {
+  .doc-header,
+  .doc-section,
+  .doc-page .composition-delivery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc-page .composition-delivery-heading {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 700px) {
+  .doc-notes,
+  .doc-page .composition-delivery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doc-header {
+    margin-bottom: var(--space-6);
+  }
+
+  .doc-stage {
+    --stage-inset: calc(var(--grid-pitch) / 2);
+  }
+
+  .doc-controls-end {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .doc-controls .doc-field,
+  .doc-controls .doc-segmented {
+    width: 100%;
+  }
+
+  .doc-controls .doc-field {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .doc-segmented button {
+    flex: 1;
+  }
+
+  .doc-page .composition-command-block {
+    padding: var(--space-4);
+  }
+
+  .doc-page .composition-command-block .composition-copy-button {
+    width: 100%;
+  }
+
+  /* Give prose room to read, and keep the first column in view while the rest scroll. */
+  .doc-table :is(th, td):last-child {
+    min-width: 16rem;
+  }
+
+  .doc-table :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    background: var(--color-page);
+  }
+}

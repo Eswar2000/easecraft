@@ -11,8 +11,13 @@ export const metadata: Metadata = {
 
 const usageCode = `import { NumberTicker } from "easecraft";
 
+// Keeps decimals out while it counts. Define it once, outside your component:
+// a new object on every render restarts the transition.
+const wholeNumbers = { maximumFractionDigits: 0 };
+
 <NumberTicker
   announce="polite"
+  formatOptions={wholeNumbers}
   locale="en-US"
   prefix="$"
   value={12480}
@@ -34,16 +39,18 @@ const apiRows = [
 
 export default function NumberTickerPage() {
   return (
-    <div className="site-shell">
+    <div className="site-shell doc-page">
       <SiteHeader page="component" />
 
-      <main className="component-detail-main">
-        <section className="component-detail-heading" aria-labelledby="component-title">
+      <main className="doc-main">
+        <section className="doc-header" aria-labelledby="component-title">
           <div>
-            <p className="eyebrow">Component / Feedback</p>
-            <h1 id="component-title">Number Ticker</h1>
+            <p className="doc-label">Component / Feedback</p>
+            <h1 className="doc-title" id="component-title">
+              Number Ticker
+            </h1>
           </div>
-          <p>
+          <p className="doc-lead">
             Animate changing values without exposing every intermediate frame to assistive
             technology. Formatting stays locale-aware and rapid updates continue from the last
             painted value.
@@ -56,23 +63,26 @@ export default function NumberTickerPage() {
           <ComponentDeliveryPanel slug="number-ticker" />
         </div>
 
-        <section className="component-doc-band usage-band" aria-labelledby="usage-title">
-          <div>
-            <p className="eyebrow">Package usage</p>
-            <h2 id="usage-title">Use it</h2>
-          </div>
-          <pre>
-            <code>{usageCode}</code>
-          </pre>
+        <section className="doc-section" aria-labelledby="usage-title">
+          <h2 className="doc-section-title" id="usage-title">
+            Use it
+          </h2>
+          <figure className="doc-code">
+            <figcaption className="doc-label" id="usage-caption">
+              Package usage
+            </figcaption>
+            <pre aria-labelledby="usage-caption" role="group">
+              <code>{usageCode}</code>
+            </pre>
+          </figure>
         </section>
 
-        <section className="component-doc-band" id="api" aria-labelledby="api-title">
-          <div>
-            <p className="eyebrow">Typed contract</p>
-            <h2 id="api-title">API</h2>
-          </div>
-          <div className="api-table-wrap">
-            <table>
+        <section className="doc-section" id="api" aria-labelledby="api-title">
+          <h2 className="doc-section-title" id="api-title">
+            API
+          </h2>
+          <div aria-labelledby="api-title" className="doc-table-wrap" role="group">
+            <table className="doc-table">
               <thead>
                 <tr>
                   <th scope="col">Prop</th>
@@ -84,9 +94,15 @@ export default function NumberTickerPage() {
               <tbody>
                 {apiRows.map(([prop, type, defaultValue, purpose]) => (
                   <tr key={prop}>
-                    <th scope="row">{prop}</th>
-                    <td>{type}</td>
-                    <td>{defaultValue}</td>
+                    <th scope="row">
+                      <code>{prop}</code>
+                    </th>
+                    <td>
+                      <code>{type}</code>
+                    </td>
+                    <td>
+                      <code>{defaultValue}</code>
+                    </td>
                     <td>{purpose}</td>
                   </tr>
                 ))}
@@ -95,16 +111,11 @@ export default function NumberTickerPage() {
           </div>
         </section>
 
-        <section
-          className="component-doc-band accessibility-band"
-          id="accessibility"
-          aria-labelledby="accessibility-title"
-        >
-          <div>
-            <p className="eyebrow">Release requirement</p>
-            <h2 id="accessibility-title">Accessibility</h2>
-          </div>
-          <dl>
+        <section className="doc-section" id="accessibility" aria-labelledby="accessibility-title">
+          <h2 className="doc-section-title" id="accessibility-title">
+            Accessibility
+          </h2>
+          <dl className="doc-notes">
             <div>
               <dt>Semantic value</dt>
               <dd>The hidden accessible node always contains the final formatted target.</dd>

@@ -1,0 +1,368 @@
+/*
+ * The Animated Tabs specimen: one story on an editor's desk. The tabs stand on a heavy rule, and the
+ * component's own indicator is the yellow marker that cuts through it, so the open tab joins its
+ * page. The rest of the page comes from design-system/patterns.css.
+ */
+
+.desk {
+  container-type: inline-size;
+  margin-bottom: var(--space-section);
+}
+
+.desk-tabs {
+  --bar: 0.5rem;
+  --inset: clamp(0.3125rem, 6cqi - 0.8rem, 1.25rem);
+  --label: clamp(0.9375rem, 0.5rem + 2.2cqi, 2.125rem);
+  /* The tallest page, so that changing tabs never moves what is below. */
+  --sheet: 30rem;
+  /* Steps, not a fluid size: a fraction of a pixel would leave a line between marker and rule. */
+  --tab: 2.75rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The strip lies over the page's edge, so the marker can cover the rule and stay under the names. */
+.desk-tabs [role="tablist"] {
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--bar);
+}
+
+.desk-tabs [role="tab"] {
+  position: relative;
+  min-height: var(--tab);
+  max-width: 100%;
+  padding: var(--space-1) var(--inset);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: var(--label);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .desk-tabs [aria-selected="false"]:enabled:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.desk-tabs [role="tab"]:enabled:active {
+  background: var(--color-active);
+}
+
+/* Focus rests on an unopened tab only when an arrow key put it there. If a click came before that,
+   Safari does not count it as :focus-visible. */
+.desk-tabs [aria-selected="false"]:focus:not(:active) {
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+}
+
+.desk-tabs [role="tab"]:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.desk-tabs [role="tab"]:disabled .desk-label {
+  text-decoration: line-through 0.08em;
+}
+
+/* The component measures the open tab and writes its place and size inline. Along the strip those are
+   used as they are. Across it the marker is made as deep as the tab and the rule together. The
+   outline shows only in forced-colors mode, which drops backgrounds. */
+.desk-tabs [data-easecraft-tabs-indicator] {
+  top: 0;
+  left: 0;
+  z-index: -1;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  color: var(--color-highlight);
+  transition-property: none;
+}
+
+.desk-tabs[data-orientation="horizontal"] [data-easecraft-tabs-indicator] {
+  height: calc(var(--tab) + var(--bar)) !important;
+  margin-top: calc(2px - var(--tab));
+}
+
+/* The server sends the marker hidden, so the open tab is lit in place until it has been measured. */
+.desk-tabs [aria-selected="true"]:has(~ [style*="opacity:0"]) {
+  background: var(--color-highlight);
+  box-shadow: 0 var(--bar) var(--color-highlight);
+}
+
+/* Vermilion marks where the last move started. */
+.desk-from {
+  position: absolute;
+  z-index: -2;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  border-bottom: var(--bar) solid var(--color-accent);
+}
+
+/* The rule is the edge of the page. The cyan margins hold still while each page slides in and comes
+   to rest between them. */
+.desk-tabs [data-easecraft-tabs-panels] {
+  container-type: inline-size;
+  min-width: 0;
+  overflow-x: clip;
+  border-inline: 1px solid var(--color-guide);
+  border-top: var(--bar) solid var(--color-border-strong);
+}
+
+/* Six columns from margin to margin. Whatever stands in them keeps the tabs' own inset. */
+.desk-page {
+  display: grid;
+  min-height: var(--sheet);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: space-between;
+  row-gap: var(--space-6);
+  padding-block: var(--space-6);
+}
+
+.desk-page > * {
+  grid-column: 1 / -1;
+}
+
+.desk-page :where(p, dl, dd) {
+  margin: 0;
+}
+
+.desk-page :where(p, dt, dd) {
+  padding-inline: var(--inset);
+}
+
+/* Brief */
+
+.desk-question {
+  max-width: 21em;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 0.9rem + 3cqi, 3.125rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.desk-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
+  row-gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--rule-frame);
+}
+
+.desk-facts dt {
+  font-weight: var(--weight-strong);
+}
+
+.desk-facts dd {
+  color: var(--color-text-secondary);
+}
+
+/* Edits */
+
+.desk-edits {
+  align-content: stretch;
+}
+
+.desk-draft {
+  grid-column: 1 / 5;
+}
+
+.desk-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 0.9rem + 1.6cqi, 2.125rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: 1.25;
+}
+
+.desk-copy {
+  margin-top: var(--space-4);
+  font-size: clamp(1.0625rem, 0.9rem + 1cqi, 1.625rem);
+  line-height: 1.8;
+}
+
+.desk-edits del {
+  color: var(--color-text-muted);
+  text-decoration-thickness: 0.08em;
+}
+
+.desk-edits ins {
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+
+.desk-copy del + ins {
+  margin-left: 0.25em;
+}
+
+.desk-remark {
+  grid-column: 5 / -1;
+  align-self: end;
+}
+
+/* Page plan and proof */
+
+.desk-headline {
+  font-family: var(--font-display);
+  font-size: 17cqi;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+}
+
+.desk-story {
+  grid-column: 4 / -1;
+  font-size: clamp(1.0625rem, 0.9rem + 1cqi, 1.5rem);
+  line-height: 1.5;
+}
+
+.desk-plan {
+  background: repeating-linear-gradient(90deg, var(--color-guide) 0 1px, transparent 1px 20%) 100%
+    0 / calc(100% * 5 / 6) no-repeat;
+}
+
+/* No backgrounds here: they would cover the panel's focus ring. */
+.desk-plan > * {
+  position: relative;
+  outline: var(--rule-frame);
+  outline-offset: -1px;
+}
+
+.desk-plan span {
+  position: absolute;
+  bottom: 100%;
+  left: calc(var(--inset) - var(--space-1));
+  padding: 0 var(--space-1) var(--space-1);
+  color: var(--color-guide-text);
+  background: var(--color-page);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.desk-plan .desk-headline p {
+  color: var(--color-page);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px var(--color-text);
+}
+
+.desk-plan .desk-story p {
+  visibility: hidden;
+}
+
+/* Previous on the left and Next on the right, the sides their pages come from. */
+.desk-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--rule-frame);
+}
+
+.desk-steps :last-child {
+  margin-left: auto;
+}
+
+/* Vertical */
+
+.desk-tabs[data-orientation="vertical"] {
+  grid-template-columns: fit-content(35%) minmax(0, 1fr);
+}
+
+/* The extra pixel keeps the first tab off zero. Firefox shortens translate(0px, 0px) to
+   translate(0px), from which Anime.js would start the next move at an old place. */
+.desk-tabs[data-orientation="vertical"] [role="tablist"] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  row-gap: 0;
+  margin-top: -1px;
+  padding-top: 1px;
+}
+
+.desk-tabs[data-orientation="vertical"] [data-easecraft-tabs-indicator] {
+  width: calc(100% + var(--bar)) !important;
+}
+
+.desk-tabs[data-orientation="vertical"] .desk-from {
+  top: 0;
+  left: 100%;
+  width: auto;
+  height: 100%;
+  border-right: var(--bar) solid var(--color-accent);
+  border-bottom: 0;
+}
+
+.desk-tabs[data-orientation="vertical"] [data-easecraft-tabs-panels] {
+  border-top: 0;
+  border-left: var(--bar) solid var(--color-border-strong);
+}
+
+@container (min-width: 36rem) {
+  .desk-tabs {
+    --tab: 3.5rem;
+  }
+}
+
+@container (min-width: 60rem) {
+  .desk-tabs {
+    --tab: 4rem;
+  }
+}
+
+@container (max-width: 36rem) {
+  .desk-tabs[data-orientation="vertical"] {
+    --inset: 0.75rem;
+    --sheet: max(30rem, 64rem - 140cqi);
+  }
+
+  /* A thumb index: the names turn sideways and leave the page its width. */
+  .desk-tabs[data-orientation="vertical"] [role="tab"] {
+    display: grid;
+    min-width: var(--height-control);
+    min-height: 0;
+    place-items: center;
+    padding: var(--space-3) 0;
+  }
+
+  .desk-tabs[data-orientation="vertical"] .desk-label {
+    writing-mode: vertical-rl;
+  }
+
+  .desk-edits {
+    align-content: space-between;
+  }
+
+  .desk-draft,
+  .desk-remark {
+    grid-column: 1 / -1;
+  }
+
+  .desk-copy {
+    line-height: 1.7;
+  }
+
+  .desk-headline {
+    font-size: min(28cqi, 7rem);
+    line-height: 0.95;
+  }
+
+  .desk-headline p {
+    max-width: 3.5em;
+  }
+
+  .desk-story {
+    grid-column: 2 / -1;
+  }
+}

@@ -81,7 +81,7 @@ describe("TextReveal", () => {
     [
       "characters",
       "chars",
-      { accessible: true, chars: { wrap: "clip" }, lines: false, words: false },
+      { accessible: true, chars: { wrap: "clip" }, lines: false, words: true },
     ],
   ] as const)("animates %s segments", (split, segmentKey, expectedOptions) => {
     const segments = [document.createElement("span"), document.createElement("span")];

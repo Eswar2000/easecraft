@@ -78,6 +78,20 @@ const headers = {
     links: [componentIndex],
     anchors: [usage, api, accessibility],
   },
+  // The internal style guide. It is reached by URL, so it has no entry in `destinations`.
+  reference: {
+    label: "Reference navigation",
+    status: "Internal",
+    links: [componentIndex],
+    anchors: [
+      { id: "color", label: "Color", href: "#color" },
+      { id: "type", label: "Type", href: "#type" },
+      { id: "shape", label: "Shape", href: "#shape" },
+      { id: "states", label: "States", href: "#states" },
+      { id: "surfaces", label: "Surfaces", href: "#surfaces" },
+      { id: "layout", label: "Layout", href: "#layout" },
+    ],
+  },
 };
 
 export function SiteHeader({ page }: { readonly page: keyof typeof headers }) {

@@ -54,6 +54,27 @@ describe("TextReveal integration", () => {
     expect(heading.innerHTML).toBe("Motion with purpose.");
   });
 
+  it("keeps the letters of each word in one box, so lines only break between words", () => {
+    const view = render(
+      <TextReveal as="h2" duration={0} split="characters" stagger={0}>
+        Motion with purpose.
+      </TextReveal>,
+    );
+    const heading = view.getByRole("heading", { name: "Motion with purpose." });
+    const words = Array.from(heading.querySelectorAll<HTMLElement>("[data-word]:not([data-char])"));
+
+    expect(words.map((word) => word.textContent)).toEqual(["Motion", "with", "purpose."]);
+    for (const word of words) {
+      expect(word.style.display).toBe("inline-block");
+      expect(word.getAttribute("aria-hidden")).toBe("true");
+      expect(word.querySelectorAll("[data-char]")).toHaveLength(word.textContent.length);
+    }
+
+    view.unmount();
+
+    expect(heading.innerHTML).toBe("Motion with purpose.");
+  });
+
   it("does not duplicate split or accessible output in Strict Mode", () => {
     const view = render(
       <StrictMode>
