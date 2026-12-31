@@ -3543,7 +3543,16 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-block: 82px 8px;
+  /* The header's height plus 1rem, in em: WebKit counts rem on html as 16px at every text size. */
+  scroll-padding-block: 5.125em 8px;
+}
+
+/*
+ * The menu button sits inside that offset, so when the closing menu hands focus back,
+ * Chrome and Safari would scroll the page to reveal it and undo a jump to a section.
+ */
+html:has(.site-menu-trigger:focus) {
+  scroll-padding-top: 0;
 }
 
 body {

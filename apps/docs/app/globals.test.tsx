@@ -115,6 +115,25 @@ it("keeps pattern labels, code and focus visible on every surface of a migrated 
   checkFocus(".composition-command-block .composition-copy-button", code);
 });
 
+it("scrolls keyboard focus and its ring clear of the sticky header at any text size", () => {
+  document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
+  const header = value(getComputedStyle(element(".site-header")), "min-height");
+  const offset = value(getComputedStyle(document.documentElement), "scroll-padding-block");
+  const ring = 6 / 16;
+
+  expect(header).toMatch(/^[\d.]+rem$/u);
+  // Only em will do: WebKit counts rem on html as 16px whatever the text size.
+  expect(offset).toMatch(/^[\d.]+em /u);
+  expect(Number.parseFloat(offset)).toBeGreaterThanOrEqual(Number.parseFloat(header) + ring);
+});
+
+it("drops that offset while the menu button has focus, so closing the menu keeps the page still", () => {
+  document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
+  element(".site-menu-trigger").focus();
+
+  expect(value(getComputedStyle(document.documentElement), "scroll-padding-top")).toBe("0px");
+});
+
 it.each([
   [".doc-display", TextRevealPage],
   [".preview-copy", ComponentExplorer],
