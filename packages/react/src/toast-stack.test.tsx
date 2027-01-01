@@ -133,6 +133,34 @@ describe("ToastStack", () => {
     expect(assertive?.textContent).toContain("Keyboard checks need attention.");
   });
 
+  it("lets an entrance run on when another notification arrives", async () => {
+    const view = render(<ToastStack items={notifications.slice(0, 1)} onDismiss={vi.fn()} />);
+    await view.findByText("Build complete");
+
+    view.rerender(<ToastStack items={notifications.slice(0, 2)} onDismiss={vi.fn()} />);
+    await view.findByText("Review required");
+
+    expect(getContentAnimations()).toHaveLength(2);
+    expect(scopeRevertMock).not.toHaveBeenCalled();
+  });
+
+  it("lets an exit run on when another notification arrives, then shows that one", async () => {
+    const view = render(
+      <ToastStack items={notifications.slice(0, 1)} limit={1} onDismiss={vi.fn()} />,
+    );
+    await view.findByText("Build complete");
+    completeContentAnimation(0);
+    animateMock.mockClear();
+
+    fireEvent.click(view.getByRole("button", { name: "Dismiss notification" }));
+    view.rerender(<ToastStack items={notifications.slice(1, 2)} limit={1} onDismiss={vi.fn()} />);
+    expect(getContentAnimations()).toHaveLength(1);
+
+    completeContentAnimation(0);
+    await view.findByText("Review required");
+    expect(view.queryByText("Build complete")).toBeNull();
+  });
+
   it("retains a dismissed toast through exit before showing the queued item", async () => {
     const onDismiss = vi.fn();
     const view = render(<ControlledToastHarness onDismiss={onDismiss} />);
