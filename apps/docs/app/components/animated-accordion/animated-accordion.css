@@ -1,0 +1,210 @@
+/*
+ * The Animated Accordion specimen: a statement in large type that opens between its lines. The gap
+ * is the component's own panel, and the marks in its margin hang on that panel, so they are as tall
+ * as it is at every moment. The rest of the page comes from design-system/patterns.css.
+ */
+
+.statement {
+  container-type: inline-size;
+  margin-bottom: var(--space-section);
+}
+
+/* The controls come first, because everything under the lines moves when one opens. */
+.statement > .doc-controls {
+  margin-top: 0;
+}
+
+.statement .doc-segmented button {
+  text-transform: none;
+}
+
+.statement-lines {
+  /* Hover, highlight and focus hang out past the column, so the type itself stays on its edge. */
+  --hang: var(--space-2);
+  --margin: 4rem;
+
+  margin-bottom: var(--space-6);
+  border-top: var(--rule-section);
+}
+
+.statement-item {
+  border-bottom: var(--rule-frame);
+}
+
+.statement-item:last-child {
+  border-bottom: var(--rule-section);
+}
+
+.statement-heading {
+  margin: 0;
+}
+
+/* The longest line and its sign fit on one row, until that would make the type too small. */
+.statement-line {
+  position: relative;
+  display: block;
+  width: calc(100% + 2 * var(--hang));
+  min-height: var(--height-control);
+  margin-inline: calc(-1 * var(--hang));
+  padding: 0.12em 1.1em 0.2em 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, (100cqi - 4rem) / 15, 4rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+  text-align: left;
+  text-wrap: balance;
+}
+
+@media (hover: hover) {
+  .statement-line:enabled:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+/* The padding is always there, so a line never wraps differently once it is highlighted. */
+.statement-text {
+  padding-inline: var(--hang);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.statement-line[data-state="open"] .statement-text {
+  background: linear-gradient(var(--color-highlight) 0 0) 0 55% / 100% 0.94em no-repeat;
+}
+
+.statement-line:enabled:active,
+.statement-line:enabled:active .statement-text {
+  background: var(--color-active);
+}
+
+.statement-line:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.statement-line:disabled .statement-text {
+  text-decoration: line-through 0.06em;
+}
+
+/* A sign means that pressing the line will do something. */
+.statement-line [data-easecraft-accordion-indicator] {
+  position: absolute;
+  top: 0.12em;
+  right: var(--hang);
+  color: var(--color-accent);
+}
+
+.statement-line [data-easecraft-accordion-indicator]::before {
+  content: "+";
+}
+
+.statement-line[data-state="open"] [data-easecraft-accordion-indicator]::before {
+  content: "\2212";
+}
+
+.statement-line:is(:disabled, [aria-disabled="true"]) [data-easecraft-accordion-indicator] {
+  display: none;
+}
+
+.statement-line:enabled:active [data-easecraft-accordion-indicator] {
+  color: inherit;
+}
+
+/* Still takes focus, but does not light up under the pointer. */
+.statement-line[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+/* The gap. Its padding is on the note inside, because that is what the component measures. */
+.statement-gap {
+  position: relative;
+  background: var(--color-surface);
+}
+
+.statement-gap::before,
+.statement-gap::after {
+  position: absolute;
+  left: 0;
+  width: var(--space-4);
+  content: "";
+}
+
+/* Cyan: how far the lines below have moved. */
+.statement-gap::before {
+  inset-block: 0;
+  border: solid var(--color-guide);
+  border-width: 0 0 2px 2px;
+}
+
+/* Vermilion: where the next line was. */
+.statement-gap::after {
+  top: 0;
+  border-top: 0.25rem solid var(--color-accent);
+}
+
+/* Held by the bottom edge, so it travels with it. */
+.statement-height {
+  position: absolute;
+  bottom: var(--space-2);
+  left: var(--space-3);
+  color: var(--color-guide-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  line-height: 1.2;
+}
+
+.statement-note {
+  display: grid;
+  grid-template-columns: var(--margin) minmax(0, var(--width-reading));
+  row-gap: var(--space-4);
+  padding: var(--space-5) var(--space-4) var(--space-6) 0;
+}
+
+.statement-note > * {
+  grid-column: 2;
+}
+
+.statement-note p {
+  margin: 0;
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.statement-note .doc-button {
+  justify-self: start;
+}
+
+/* The note joins the wide column that the sections below use. */
+@container (min-width: 60rem) {
+  .statement-lines {
+    --margin: calc((100cqi - var(--space-7)) / 4 + var(--space-7));
+  }
+
+  .statement-height {
+    font-size: var(--text-lead);
+  }
+}
+
+/* Only reached when a reader enlarges text on a phone. The words need the whole width. */
+@container (max-width: 16rem) {
+  .statement-lines {
+    --margin: var(--space-3);
+  }
+
+  .statement-height {
+    display: none;
+  }
+}
+
+.accordion-examples {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
