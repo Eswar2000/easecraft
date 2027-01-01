@@ -2,6 +2,7 @@ import { animate } from "animejs/animation";
 import { createScope } from "animejs/scope";
 import { stagger } from "animejs/utils";
 import {
+  Component,
   createElement,
   forwardRef,
   useCallback,
@@ -230,13 +231,41 @@ function moveFocusFromExitingItem(root: ListElement, item: HTMLLIElement) {
   focusElement(previousItem instanceof HTMLLIElement ? previousItem : root);
 }
 
-function getDocumentPosition(element: HTMLLIElement): ItemPosition {
-  const rect = element.getBoundingClientRect();
+function getScreenPositions(elements: ReadonlyMap<string, HTMLLIElement>) {
+  const positions = new Map<string, ItemPosition>();
 
-  return {
-    left: rect.left + window.scrollX,
-    top: rect.top + window.scrollY,
-  };
+  elements.forEach((element, id) => {
+    const { height, left, top, width } = element.getBoundingClientRect();
+
+    // An item that is not displayed has no place to move from or to.
+    if (width > 0 || height > 0) {
+      positions.set(id, { left, top });
+    }
+  });
+
+  return positions;
+}
+
+interface BeforeUpdateProps {
+  readonly children: ReactNode;
+  readonly onBeforeUpdate: () => void;
+}
+
+/** Calls back just before React changes the DOM. It is a class because hooks only run afterwards. */
+class BeforeUpdate extends Component<BeforeUpdateProps> {
+  override getSnapshotBeforeUpdate(): null {
+    this.props.onBeforeUpdate();
+
+    return null;
+  }
+
+  override componentDidUpdate(): void {
+    // React warns if a component has the method above without this one.
+  }
+
+  override render(): ReactNode {
+    return this.props.children;
+  }
 }
 
 function StaggeredListImplementation(
@@ -267,7 +296,18 @@ function StaggeredListImplementation(
   const syncedGetKeyRef = useRef(getKey);
   const rootRef = useRef<ListElement>(null);
   const itemElementsRef = useRef(new Map<string, HTMLLIElement>());
-  const positionsRef = useRef(new Map<string, ItemPosition>());
+  const positionsRef = useRef<ReadonlyMap<string, ItemPosition>>(new Map());
+  const reconcilingRef = useRef(false);
+
+  // Measured right before each change, so scrolling or resizing in between never counts as a move.
+  const rememberPositions = useCallback(() => {
+    // New items take two updates in a row. Only the first still sees what was on screen.
+    if (!reconcilingRef.current) {
+      positionsRef.current = getScreenPositions(itemElementsRef.current);
+    }
+
+    reconcilingRef.current = false;
+  }, []);
 
   useLayoutEffect(() => {
     const unchanged = hasSameItems(items, getKey, syncedItemsRef.current, syncedGetKeyRef.current);
@@ -276,6 +316,7 @@ function StaggeredListImplementation(
 
     // New records restart any motion in progress, so a parent's re-render keeps the current ones.
     if (!unchanged) {
+      reconcilingRef.current = true;
       setRecords((current) => reconcileRecords(current, items, getKey));
     }
   }, [getKey, items]);
@@ -289,7 +330,7 @@ function StaggeredListImplementation(
 
     const scope = createScope({ root });
 
-    const currentPositions = new Map<string, ItemPosition>();
+    const currentPositions = getScreenPositions(itemElementsRef.current);
     const entering: { element: HTMLLIElement; id: string }[] = [];
     const exiting: { element: HTMLLIElement; id: string }[] = [];
     const moving: { deltaX: number; deltaY: number; element: HTMLLIElement }[] = [];
@@ -301,16 +342,18 @@ function StaggeredListImplementation(
         return;
       }
 
-      const currentPosition = getDocumentPosition(element);
+      // Set here because React 18 ignores an `inert` prop.
+      element.toggleAttribute("inert", record.state === "exiting");
+
+      const currentPosition = currentPositions.get(record.id);
       const previousPosition = positionsRef.current.get(record.id);
-      currentPositions.set(record.id, currentPosition);
 
       if (record.state === "entering") {
         entering.push({ element, id: record.id });
       } else if (record.state === "exiting") {
         moveFocusFromExitingItem(root, element);
         exiting.push({ element, id: record.id });
-      } else if (previousPosition) {
+      } else if (currentPosition && previousPosition) {
         const deltaX = previousPosition.left - currentPosition.left;
         const deltaY = previousPosition.top - currentPosition.top;
 
@@ -319,8 +362,6 @@ function StaggeredListImplementation(
         }
       }
     });
-
-    positionsRef.current = currentPositions;
 
     const finishEntering = () => {
       const enteringIds = new Set(entering.map(({ id }) => id));
@@ -454,7 +495,6 @@ function StaggeredListImplementation(
       "aria-hidden": record.state === "exiting" ? "true" : undefined,
       "data-easecraft-list-item": "",
       "data-state": record.state,
-      inert: record.state === "exiting" ? true : undefined,
       key: record.id,
       ref: (element: HTMLLIElement | null) => {
         setItemElement(record.id, element);
@@ -470,12 +510,16 @@ function StaggeredListImplementation(
     tabIndex: elementProps.tabIndex ?? -1,
   };
 
-  return createElement(
-    hostTag,
-    // `hostTag` is restricted to intrinsic list elements, never function components.
-    // eslint-disable-next-line react-hooks/refs
-    hostProps,
-    listItems,
+  return (
+    <BeforeUpdate onBeforeUpdate={rememberPositions}>
+      {createElement(
+        hostTag,
+        // `hostTag` is restricted to intrinsic list elements, never function components.
+        // eslint-disable-next-line react-hooks/refs
+        hostProps,
+        listItems,
+      )}
+    </BeforeUpdate>
   );
 }
 

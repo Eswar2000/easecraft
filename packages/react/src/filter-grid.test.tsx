@@ -207,9 +207,10 @@ describe("FilterGrid", () => {
       throw new Error("Expected the layout grid item");
     }
 
-    let moved = false;
-    vi.spyOn(layoutItem, "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(moved ? 0 : 110, moved ? 80 : 0, 100, 70),
+    vi.spyOn(layoutItem, "getBoundingClientRect").mockImplementation(() =>
+      layoutItem.previousElementSibling
+        ? new DOMRect(110, 0, 100, 70)
+        : new DOMRect(0, 80, 100, 70),
     );
     completeInitialEntry();
     animateMock.mockClear();
@@ -224,7 +225,6 @@ describe("FilterGrid", () => {
         {(project) => project.name}
       </FilterGrid>,
     );
-    moved = true;
     act(() => {
       getAnimationParameters(0).onComplete?.();
     });

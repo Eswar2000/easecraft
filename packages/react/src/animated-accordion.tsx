@@ -305,6 +305,8 @@ function AnimatedAccordionPanel({
     const animationId = animationIdRef.current;
     authoredStyleRef.current ??= getMotionStyle(content);
     const authoredStyle = authoredStyleRef.current;
+    // Set here because React 18 ignores an `inert` prop.
+    content.toggleAttribute("inert", machine.state === "closing");
 
     if (machine.state === "open" || machine.state === "closed") {
       applyMotionStyle(content, authoredStyle);
@@ -407,7 +409,6 @@ function AnimatedAccordionPanel({
       forceMount
       hidden={machine.state === "closed"}
       id={contentId}
-      inert={closing || undefined}
       ref={contentRef}
       style={style}
     >

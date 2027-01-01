@@ -325,8 +325,9 @@ describe("MotionDialog", () => {
     expect(animateMock).not.toHaveBeenCalled();
   });
 
-  it("supports an explicit initial focus target", async () => {
+  it("focuses an explicit initial target, and lets the browser scroll to it", async () => {
     const initialFocusRef = createRef<HTMLButtonElement>();
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
     const view = render(
       <MotionDialog
         initialFocusRef={initialFocusRef}
@@ -345,6 +346,7 @@ describe("MotionDialog", () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(initialFocusRef.current);
     });
+    expect(focus.mock.calls[focus.mock.contexts.indexOf(initialFocusRef.current)]).toEqual([]);
   });
 
   it("traps programmatic focus while the modal is open", async () => {
