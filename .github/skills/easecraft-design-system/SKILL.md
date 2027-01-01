@@ -25,6 +25,7 @@ The docs look like a motion timing sheet: ink on paper, square, ruled and typogr
 - **Each accent has one job.** Vermilion points: to a pressed control, a link, the current page or a starting point. Cyan draws guides, and the focus ring on ink. Yellow means under the pointer, switched on, or lifted. Filled buttons are ink, not an accent. Do not use an accent as decoration, or a boxed yellow label that reads as a hovered button.
 - **Type has three voices.** Bricolage Grotesque speaks, Source Sans 3 explains, IBM Plex Mono measures: code, values and metadata only. Control labels are Source Sans 3. No uppercase labels, and no label above a section heading.
 - **Elevation is a flat offset plate**, one lifted object per stage. No blurred shadows, gradients or glows.
+- **The logo is the one exception.** The header shows the whole word, drawn in [`logo.tsx`](../../../apps/docs/app/logo.tsx). Browser tabs and home screens show a plain E without the streaks, in `icon.svg`, `favicon.ico` and `apple-icon.png`. Do not carry their gradients or the amber over to pages and controls.
 
 ## Where it lives
 

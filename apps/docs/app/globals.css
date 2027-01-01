@@ -3651,24 +3651,13 @@ button[aria-pressed="true"] {
 .brand {
   display: inline-flex;
   width: fit-content;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  text-decoration: none;
 }
 
-.brand-mark {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  color: var(--ink);
-  background: var(--signal);
-  font-family: var(--font-mono);
-  font-size: 15px;
+/* High contrast brings its own background, which could hide the letters that fade to black. */
+@media (forced-colors: active) {
+  .brand path {
+    fill: CanvasText;
+  }
 }
 
 .site-header nav {

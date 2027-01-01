@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="logo-arms" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="512" y2="60"><stop offset="0.35" stop-color="#f04421"/><stop offset="1" stop-color="#f29923"/></linearGradient>
+    <linearGradient id="logo-foot" gradientUnits="userSpaceOnUse" x1="14" y1="421" x2="398" y2="361"><stop offset="0" stop-color="#6b2a1a"/><stop offset="0.35" stop-color="#a8351d"/><stop offset="0.8" stop-color="#f04421"/><stop offset="1" stop-color="#f17622"/></linearGradient>
+  </defs>
+  <path fill="url(#logo-foot)" d="M3.7 399.6C13.2 428.8 40.4 448 74 448H290C346 448 378 404 392 352H172C142 352 124 332 117 303L112 292C60 305 22 345 2 390Z"/>
+  <path fill="url(#logo-arms)" d="M512 32H170C76 32 0 106 0 200V376C0 384.4 1.3 392.3 3.7 399.6C31 324 124 288 216 288H340C394 288 426 240 436 192H250C200 192 160 198 130 214C136 160 168 128 214 128H416C470 128 502 82 512 32Z"/>
+</svg>

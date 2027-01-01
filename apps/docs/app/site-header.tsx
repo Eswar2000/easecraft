@@ -7,6 +7,8 @@ import {
 import { ArrowUpRight, Check, Menu } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
+import { Logo } from "./logo";
+
 function getCompactQuery(): MediaQueryList | undefined {
   return typeof window.matchMedia === "function"
     ? window.matchMedia("(max-width: 1040px)")
@@ -145,10 +147,7 @@ export function SiteHeader({ page }: { readonly page: keyof typeof headers }) {
         href={page === "components" ? "#components" : "/"}
         aria-label="Easecraft component explorer"
       >
-        <span className="brand-mark" aria-hidden="true">
-          E
-        </span>
-        <span>Easecraft</span>
+        <Logo />
       </a>
       {!compact && (
         <nav aria-label={label}>
