@@ -157,6 +157,21 @@ function reconcileRecords<Item>(
   return nextRecords;
 }
 
+/** True for the same items in the same order, even if the array or the key function is a new one. */
+function hasSameItems<Item>(
+  items: readonly Item[],
+  getKey: (item: Item) => Key,
+  previousItems: readonly Item[],
+  getPreviousKey: (item: Item) => Key,
+): boolean {
+  return (
+    items.length === previousItems.length &&
+    items.every(
+      (item, index) => item === previousItems[index] && getKey(item) === getPreviousKey(item),
+    )
+  );
+}
+
 function resolveValue<TokenName extends string>(
   value: TokenName | number,
   tokens: Readonly<Record<TokenName, number>>,
@@ -255,13 +270,14 @@ function StaggeredListImplementation(
   const positionsRef = useRef(new Map<string, ItemPosition>());
 
   useLayoutEffect(() => {
-    if (syncedItemsRef.current === items && syncedGetKeyRef.current === getKey) {
-      return;
-    }
-
+    const unchanged = hasSameItems(items, getKey, syncedItemsRef.current, syncedGetKeyRef.current);
     syncedItemsRef.current = items;
     syncedGetKeyRef.current = getKey;
-    setRecords((current) => reconcileRecords(current, items, getKey));
+
+    // New records restart any motion in progress, so a parent's re-render keeps the current ones.
+    if (!unchanged) {
+      setRecords((current) => reconcileRecords(current, items, getKey));
+    }
   }, [getKey, items]);
 
   useLayoutEffect(() => {

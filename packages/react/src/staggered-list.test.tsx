@@ -220,6 +220,33 @@ describe("StaggeredList", () => {
     });
   });
 
+  it("starts over only when an item or its key changes, not on every new array or function", () => {
+    const view = render(
+      <StaggeredList getKey={(project: Project) => project.id} items={projects.slice(0, 2)}>
+        {(project) => project.name}
+      </StaggeredList>,
+    );
+
+    view.rerender(
+      <StaggeredList getKey={(project: Project) => project.id} items={projects.slice(0, 2)}>
+        {(project) => project.name.toUpperCase()}
+      </StaggeredList>,
+    );
+    expect(view.getByText("ALPHA")).not.toBeNull();
+    expect(animateMock).toHaveBeenCalledTimes(1);
+    expect(scopeRevertMock).not.toHaveBeenCalled();
+
+    view.rerender(
+      <StaggeredList getKey={(project: Project) => project.name} items={projects.slice(0, 2)}>
+        {(project) => project.name}
+      </StaggeredList>,
+    );
+    expect(view.getAllByText("Alpha").map((item) => item.dataset["state"])).toEqual([
+      "exiting",
+      "entering",
+    ]);
+  });
+
   it("ignores stale exit completion after an item rapidly re-enters", () => {
     const alpha = projects.slice(0, 1);
     const view = render(
