@@ -1,0 +1,147 @@
+/*
+ * The Motion Dialog specimen: a sentence that cannot end until the dialog has been answered. The rest
+ * of the page comes from design-system/patterns.css.
+ */
+
+.interruption {
+  container-type: inline-size;
+  margin-bottom: var(--space-section);
+  padding-top: var(--space-5);
+  border-top: var(--rule-section);
+}
+
+/* The longest half fits on one line, until that would make the type too small. The outer limit keeps
+   enlarged words inside a phone. */
+.interruption-line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: min(clamp(2.25rem, 7.1cqi, 5.25rem), 17cqi);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+}
+
+/* The rest of the sentence, and the one thing to press. */
+.interruption-trigger {
+  max-width: 100%;
+  margin-top: var(--space-3);
+  padding: 0.1em 0.25em 0.18em;
+  border: var(--rule-frame);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  box-shadow: var(--elevation-raised);
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .interruption-trigger:hover {
+    background: var(--color-hover);
+  }
+}
+
+.interruption-trigger:active {
+  background: var(--color-active);
+}
+
+/* The dialog */
+
+.interruption-backdrop {
+  --easecraft-dialog-overlay: rgb(23 23 21 / 88%);
+}
+
+.interruption-dialog {
+  --easecraft-dialog-background: var(--color-surface-raised);
+  --easecraft-dialog-foreground: var(--color-text);
+  --easecraft-dialog-padding: min(2.5rem, 6vw);
+  --easecraft-dialog-radius: 0;
+  --hang: min(var(--space-3), 3vw);
+
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+/* Both outlines stand still behind the dialog while it moves. Red is as far below its place as it
+   rises, blue as far above as it goes on. */
+.interruption-marks::before,
+.interruption-marks::after {
+  z-index: -1;
+  grid-area: 1 / 1;
+  place-self: stretch;
+  border: 2px solid var(--color-accent);
+  content: "";
+  transform: translateY(var(--travel));
+}
+
+.interruption-marks::after {
+  border-color: var(--color-guide);
+  transform: translateY(calc(-1 * var(--travel)));
+}
+
+.interruption-dialog [data-easecraft-dialog-title] {
+  font-size: min(var(--text-page), 17vw);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+
+.interruption-dialog [data-easecraft-dialog-description] {
+  margin-block: var(--space-3) var(--space-5);
+  color: var(--color-text-secondary);
+  font-size: var(--text-lead);
+  text-wrap: pretty;
+}
+
+.interruption-reasons {
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  border-bottom: var(--rule-frame);
+  list-style-type: "";
+}
+
+.interruption-reasons > li {
+  border-top: var(--rule-frame);
+}
+
+.interruption-reasons button {
+  display: block;
+  width: calc(100% + 2 * var(--hang));
+  min-height: 3.5rem;
+  margin-inline: calc(-1 * var(--hang));
+  padding: var(--space-2) var(--hang);
+  border: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1rem + 2vw, 1.875rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+  text-align: left;
+}
+
+.interruption-reasons button:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .interruption-reasons button:hover {
+    background: var(--color-hover);
+  }
+}
+
+.interruption-reasons button:active {
+  background: var(--color-active);
+}
+
+/* The longer answers take two lines here. Their room is kept, so nothing below moves. */
+@container (max-width: 36rem) {
+  .interruption-end {
+    min-height: 6.5rem;
+  }
+}
+
+.dialog-examples {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
