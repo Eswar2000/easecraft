@@ -1,0 +1,250 @@
+/*
+ * The Scroll Reveal specimen: advice on making an entrance, and each part of it makes one. A line stays
+ * in the window exactly where reveals start. Below it the page shows only its plan, drawn from the state
+ * of each reveal. The rest of the page comes from design-system/patterns.css.
+ */
+
+.entrance {
+  container-type: inline-size;
+  margin-bottom: var(--space-section);
+  padding-top: var(--space-6);
+  border-top: var(--rule-section);
+}
+
+.entrance .doc-segmented button {
+  text-transform: none;
+}
+
+.entrance p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-lead);
+  text-wrap: pretty;
+}
+
+.entrance p code {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--text-code);
+}
+
+.entrance-opening,
+.entrance-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5) var(--space-7);
+}
+
+.entrance-title {
+  max-width: 6em;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: min(clamp(3rem, 10.5cqi, 8rem), 19cqi);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 0.95;
+}
+
+/* The journey */
+
+.entrance-stage {
+  --gap-step: clamp(9rem, 40svh, 26rem);
+  --gap-part: clamp(3rem, 14svh, 8rem);
+  --heading: min(clamp(2.5rem, 7.1cqi, 5.25rem), 14cqi);
+  --tick: min(1.5rem, var(--space-gutter));
+
+  position: relative;
+}
+
+.entrance-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-step);
+  margin: 0;
+  padding: clamp(3rem, 16svh, 9rem) 0 var(--space-6);
+  list-style-type: "";
+}
+
+.entrance-steps h3 {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--heading);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.entrance-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin-top: var(--gap-part);
+}
+
+.entrance-number {
+  font-family: var(--font-display);
+  font-size: 20cqi;
+  font-weight: var(--weight-display);
+  line-height: 0.85;
+}
+
+.entrance-words {
+  font-family: var(--font-display);
+  font-size: min(6cqi, 2.9rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+/* The last word takes all the room that is left. It is 2.2em wide. */
+.entrance-last h3 {
+  align-items: baseline;
+}
+
+.entrance-last h3 > :last-child {
+  font-size: calc((100cqi - 1em) / 2.2);
+  line-height: 1;
+}
+
+/* The plan. The component says which parts wait, so nothing here shows without JavaScript, with
+   reduced motion, or once a part is in. */
+
+.entrance-place {
+  position: relative;
+}
+
+.entrance-place::before,
+.entrance-place::after,
+.entrance-plan {
+  position: absolute;
+  display: none;
+}
+
+.entrance-place:has(> [data-easecraft-scroll-state="waiting"])::before,
+.entrance-place:has(> [data-easecraft-scroll-state="waiting"])::after,
+.entrance-place:has(> [data-easecraft-scroll-state="waiting"]) > .entrance-plan {
+  display: block;
+}
+
+/* The corners of the reveal. */
+.entrance-place::before {
+  --corner: 1rem;
+
+  inset: 0;
+  border: 1px solid var(--color-guide);
+  content: "";
+  mask: conic-gradient(at var(--corner) var(--corner), transparent 75%, black 0) 0 0 /
+    calc(100% - var(--corner)) calc(100% - var(--corner));
+}
+
+/* How much of it has to be above the line. */
+.entrance-place::after {
+  top: calc(100% * var(--mark));
+  left: calc(-1 * var(--tick));
+  width: calc(var(--tick) - 0.25rem);
+  border-top: 0.25rem solid var(--color-accent);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.entrance-plan {
+  top: var(--space-2);
+  left: var(--space-3);
+  color: var(--color-guide-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+/* The line belongs to the window, so it reaches out of the column. Its lower edge is where the
+   component's margin ends. */
+.entrance-line {
+  position: sticky;
+  z-index: 1;
+  bottom: var(--line);
+  display: block;
+  margin-inline: calc(-1 * var(--space-gutter));
+  border-top: 2px solid var(--color-guide);
+  color: var(--color-guide-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.entrance-stage:has([data-easecraft-scroll-state="waiting"]) > .entrance-line {
+  visibility: visible;
+}
+
+.entrance-line > span {
+  position: absolute;
+  top: 0;
+  right: calc(var(--space-gutter) - 1px);
+  display: none;
+  padding: var(--space-1) 0 var(--space-1) var(--space-2);
+  background: var(--color-page);
+}
+
+/* Explains the line until the first part has come in, and then stays out of the way. */
+.entrance-stage:has(li:first-child [data-easecraft-scroll-state="waiting"]) .entrance-line > span {
+  display: block;
+}
+
+.entrance-end {
+  max-width: 27rem;
+}
+
+@container (min-width: 58rem) {
+  .entrance-opening,
+  .entrance-step {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    align-items: end;
+    align-items: last baseline;
+  }
+}
+
+/* Only reached when a reader enlarges text on a phone. Each word needs the whole line. */
+@container (max-width: 16rem) {
+  .entrance-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entrance-words {
+    font-size: 1.25rem;
+  }
+}
+
+.entrance-examples {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+/* Types and defaults wrap, so that the purpose keeps room to read. */
+@media (min-width: 701px) {
+  .entrance-reference .doc-table td:last-child {
+    min-width: 14rem;
+  }
+
+  .entrance-reference .doc-table td code {
+    white-space: normal;
+  }
+}
+
+/* Nobody can scroll on paper, so print everything. */
+@media print {
+  .entrance [data-easecraft-scroll-reveal] {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .entrance-place::before,
+  .entrance-place::after,
+  .entrance-plan,
+  .entrance-line {
+    visibility: hidden !important;
+  }
+}
