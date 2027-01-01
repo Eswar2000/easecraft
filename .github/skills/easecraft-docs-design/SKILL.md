@@ -18,6 +18,26 @@ Use for the Next.js App Router application in `apps/docs`: discovery, component 
 - Make code examples executable against real public exports and the supported React range. Keep API tables, accessibility notes, demo behavior, and generated code consistent with implementation.
 - Keep docs visual styling in `apps/docs`; do not make the runtime depend on documentation CSS or typography.
 
+## Component explorer
+
+`/` is an index of every component, beside a stage that plays one of them. Its parts are in `apps/docs/app/explorer`.
+
+| File | Holds |
+| --- | --- |
+| [`catalog.ts`](../../../apps/docs/app/explorer/catalog.ts) | The groups, worked out from the registry's `motion` flags, and the words for each component |
+| [`specimens.tsx`](../../../apps/docs/app/explorer/specimens.tsx) | One specimen per component, built on the real runtime and only on props it has |
+| [`stage.tsx`](../../../apps/docs/app/explorer/stage.tsx) | The open component: its title bar, specimen and pace switches |
+
+- A new registry component fails the typecheck until it has words and a specimen. Let the specimen say in words what it is doing.
+- The URL fragment names the open component. Fragments that name anything else, such as `#motion-policy`, must leave it open.
+- A stage follows its own row in the document, so Tab leads from a name into its stage. CSS places it beside the index above 1040px and leaves it under its row below that.
+- Only the open component is mounted, and nothing runs while it rests.
+- Black bands name things: the groups in the index and the component on the stage. Whatever stands on paper is the component itself. Keep that apart, or a title reads as part of a demo such as the accordion.
+- Leave out drawings and figures about the motion, such as frame counts. Visitors came to try the component.
+- Do not make the stage sticky. Lists compare item positions in page coordinates, so scrolling while items move would throw them by the scrolled distance.
+- "More settings" links carry the stage's settings through the playground's URL contract. A test decodes every one.
+- Keep container units out of the Text Reveal specimen. It is the one the server sends, and there they make browsers lay out the page before its fonts are ready, and then again.
+
 ## Compatibility contracts
 
 - Treat the playground URL format, query names, version, state parsing, and storage key/schema as compatibility contracts. Extend parsers and serializers compatibly; do not rename or repurpose persisted fields casually.

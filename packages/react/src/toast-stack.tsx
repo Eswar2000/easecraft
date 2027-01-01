@@ -1,7 +1,14 @@
 import { animate } from "animejs/animation";
 import { createScope } from "animejs/scope";
 import * as Toast from "@radix-ui/react-toast";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import type { DistanceTokens, DurationTokens, EasingTokens } from "easecraft-tokens";
 
 import { useMotionConfig } from "./motion-provider.js";
@@ -438,7 +445,7 @@ export function ToastStack<Id extends ToastStackId = string>({
     setRecords((current) => reconcileRecords(current, items, dismissedIdsRef.current, limit));
   }, [items, limit]);
 
-  function completeMotion(id: string, state: ToastStackState) {
+  const completeMotion = useCallback((id: string, state: ToastStackState) => {
     if (state === "entering") {
       setRecords((current) =>
         current.map((record) =>
@@ -456,12 +463,17 @@ export function ToastStack<Id extends ToastStackId = string>({
           (record) => !(record.id === id && record.state === "exiting"),
         );
 
-        return reconcileRecords(withoutExited, items, dismissedIdsRef.current, limit);
+        return reconcileRecords(
+          withoutExited,
+          syncedItemsRef.current,
+          dismissedIdsRef.current,
+          syncedLimitRef.current,
+        );
       });
       positionsRef.current.delete(id);
       itemElementsRef.current.delete(id);
     }
-  }
+  }, []);
 
   function requestDismiss(id: string, reason: ToastStackDismissReason) {
     if (requestedDismissIdsRef.current.has(id)) {

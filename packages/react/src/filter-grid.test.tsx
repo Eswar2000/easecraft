@@ -113,6 +113,24 @@ describe("FilterGrid", () => {
     expect(view.getByText("Animated Tabs")).not.toBeNull();
   });
 
+  it("lets motion run on when its parent re-renders with inline props", () => {
+    const renderGrid = () => (
+      <FilterGrid
+        filters={filters.map((filter) => ({ ...filter }))}
+        getKey={(project) => project.id}
+        items={[...projects]}
+      >
+        {(project) => project.name}
+      </FilterGrid>
+    );
+    const view = render(renderGrid());
+
+    view.rerender(renderGrid());
+
+    expect(animateMock).toHaveBeenCalledTimes(1);
+    expect(scopeRevertMock).not.toHaveBeenCalled();
+  });
+
   it("retains filtered items, hides them semantically, and moves focus", () => {
     const view = render(
       <FilterGrid filters={filters} getKey={(project) => project.id} items={projects} value="all">

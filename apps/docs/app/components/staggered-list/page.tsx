@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 const usageCode = `import { StaggeredList } from "easecraft";
 
-// Keep getKey and the items array the same between renders. A new one
+// Keep each project the same object between renders. A new object
 // restarts any motion in progress.
 const getKey = (project: Project) => project.id;
 

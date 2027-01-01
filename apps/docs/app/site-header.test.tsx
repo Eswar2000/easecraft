@@ -11,7 +11,6 @@ const primary = [
   ["Components", "#components"],
   ["Compositions", "/compositions"],
   ["Playground", "/playground"],
-  ["Motion policy", "#motion-policy"],
   ["GitHub", github],
 ] as const;
 
@@ -50,7 +49,7 @@ describe("SiteHeader", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual(primary);
     expect(view.queryByRole("button", { name: /menu/i })).toBeNull();
-    expect(view.getByText("Foundation preview")).toBeTruthy();
+    expect(within(nav).getByRole("link", { current: "page" }).textContent).toBe("Components");
   });
 
   it.each([

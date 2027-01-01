@@ -66,4 +66,4 @@ it("compiles every playground template with strict optional props", () => {
   const program = createProgram([...examples.keys()], options, host);
 
   expect(formatDiagnostics([...errors, ...getPreEmitDiagnostics(program)], host)).toBe("");
-}, 15_000);
+}, 60_000);

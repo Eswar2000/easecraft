@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { version as reactVersion } from "../../../packages/react/package.json";
 import {
-  componentCategories,
   componentSlugs,
   compositionSlugs,
   getCompositionInstallPlan,
@@ -20,20 +19,25 @@ import { NotificationCenter } from "easecraft-registry/compositions/notification
 import { OnboardingProgressSequence } from "easecraft-registry/compositions/onboarding-progress-sequence";
 import { ScrollDrivenArticleTimeline } from "easecraft-registry/compositions/scroll-driven-article-timeline";
 
+import { catalog, changes } from "./explorer/catalog";
+
 describe("component explorer registry consumption", () => {
-  it("provides the categories and nine cards rendered by the explorer", () => {
-    expect(["All", ...componentCategories]).toEqual([
-      "All",
-      "Text",
-      "Layout",
-      "Overlay",
-      "Feedback",
+  it("sorts all nine components into the explorer's groups, each into exactly one", () => {
+    expect(
+      changes.map(({ id }) => [
+        id,
+        catalog.filter(({ change }) => change === id).map(({ name }) => name),
+      ]),
+    ).toEqual([
+      ["arrives", ["Text Reveal", "Scroll Reveal"]],
+      ["changes", ["Number Ticker", "Animated Tabs"]],
+      ["opens", ["Motion Dialog", "Animated Accordion"]],
+      ["rearranges", ["Staggered List", "Toast Stack", "Filter Grid"]],
     ]);
-    expect(listComponents().map((component) => component.slug)).toEqual(componentSlugs);
-    expect(componentSlugs).toHaveLength(9);
+    expect(catalog.map(({ slug }) => slug).sort()).toEqual([...componentSlugs].sort());
   });
 
-  it("provides the implemented docs route for every explorer card", () => {
+  it("provides the implemented docs route for every explorer entry", () => {
     expect(
       listComponents().map((component) => ({
         href: component.docsPath,
@@ -61,7 +65,7 @@ describe("component explorer registry consumption", () => {
     ]);
   });
 
-  it("provides deterministic package and copy-source plans for every explorer card", () => {
+  it("provides deterministic package and copy-source plans for every explorer entry", () => {
     componentSlugs.forEach((slug) => {
       const packagePlan = getInstallPlan(slug, "package");
       const copySourcePlan = getInstallPlan(slug, "copy-source");

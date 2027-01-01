@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { ComponentExplorer } from "./component-explorer";
 import TextRevealPage from "./components/text-reveal/page";
+import { CompositionExplorer } from "./compositions/composition-explorer";
 import { CompositionPreview } from "./compositions/composition-preview";
 import { parsePlaygroundState, playgroundContrasts } from "./playground/playground-state";
 import { PlaygroundWorkbench } from "./playground/playground-workbench";
@@ -14,8 +15,13 @@ import { PlaygroundWorkbench } from "./playground/playground-workbench";
 const stylesheet = document.createElement("style");
 
 beforeAll(() => {
-  // The same order as layout.tsx.
-  stylesheet.textContent = ["design-system/tokens.css", "globals.css", "design-system/patterns.css"]
+  // The same order as layout.tsx, then the explorer's own.
+  stylesheet.textContent = [
+    "design-system/tokens.css",
+    "globals.css",
+    "design-system/patterns.css",
+    "explorer/explorer.css",
+  ]
     .map((path) => readFileSync(resolve(import.meta.dirname, path), "utf8"))
     .join("\n");
   document.head.append(stylesheet);
@@ -84,18 +90,32 @@ function checkFocus(selector: string, background: string, indicator = selector) 
   expect(contrast(value(style, "outline-color"), background), selector).toBeGreaterThanOrEqual(3);
 }
 
-it("keeps explorer metadata, badges and keyboard focus visible on paper and panels", () => {
-  document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
+it("keeps composition metadata and keyboard focus visible on paper and panels", () => {
+  document.body.innerHTML = renderToStaticMarkup(<CompositionExplorer />);
   const paper = value(getComputedStyle(element(".site-shell")), "background-color");
-  const panel = value(getComputedStyle(element(".component-card")), "background");
-  const badge = ".dialog-preview-trigger small";
+  const panel = value(getComputedStyle(element(".composition-card")), "background");
   checkLabel(".eyebrow", paper);
   checkLabel(".card-meta [data-status]", panel);
-  checkLabel(".component-slug", panel);
-  checkLabel(badge, value(getComputedStyle(element(badge)), "background"));
   checkFocus(".brand", paper);
-  checkFocus(".search-field input", panel);
-  checkFocus(".motion-switch input", panel, ".motion-switch span");
+  checkFocus(".motion-switch input", paper, ".motion-switch span");
+});
+
+it("keeps the component index, its headings and keyboard focus visible", () => {
+  document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
+  const page = value(getComputedStyle(element(".doc-page")), "background");
+  const open = ".sheet-row[aria-current]";
+  checkLabel(".sheet-row:not([aria-current]) strong + span", page);
+  checkLabel(`${open} strong + span`, value(getComputedStyle(element(open)), "background"));
+  const heading = value(getComputedStyle(element(".sheet-group > h2")), "background");
+  const title = value(getComputedStyle(element(".stage-header")), "background");
+  // Both have to stand apart from the rows and the demo, which are on the page's own color.
+  expect(contrast(heading, page)).toBeGreaterThanOrEqual(3);
+  expect(contrast(title, page)).toBeGreaterThanOrEqual(3);
+  checkLabel(".sheet-group > h2", heading);
+  checkLabel(".stage-header p", title);
+  checkFocus(".stage-header .doc-link", title);
+  checkFocus(".sheet-search", page);
+  checkFocus(".stage .doc-switch input", page, ".stage .doc-switch span");
 });
 
 it("keeps pattern labels, code and focus visible on every surface of a migrated page", () => {
@@ -104,7 +124,6 @@ it("keeps pattern labels, code and focus visible on every surface of a migrated 
   const panel = value(getComputedStyle(element(".doc-preview")), "background");
   const code = value(getComputedStyle(element(".doc-code")), "background");
   checkLabel(".doc-header .doc-label", page);
-  checkLabel(".release-status", page);
   checkLabel(".doc-table td code", page);
   checkLabel(".composition-dependency-list dd", page);
   checkLabel(".composition-plan-heading .composition-copy-button", page);
@@ -136,7 +155,7 @@ it("drops that offset while the menu button has focus, so closing the menu keeps
 
 it.each([
   [".doc-display", TextRevealPage],
-  [".preview-copy", ComponentExplorer],
+  [".sentence .doc-display", ComponentExplorer],
   [".playground-text-preview", PlaygroundWorkbench],
 ] as const)("leaves %s room inside the boxes TextReveal clips it to", (selector, Page) => {
   document.body.innerHTML = renderToStaticMarkup(<Page />);
