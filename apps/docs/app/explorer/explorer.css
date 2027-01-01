@@ -586,6 +586,9 @@
 /* Toast Stack */
 
 .notices {
+  --notices-bottom: auto;
+  --notices-top: var(--space-5);
+
   display: grid;
   align-content: end;
   padding: var(--space-5);
@@ -690,9 +693,14 @@
     padding-inline: calc(var(--grid-pitch) / 2);
   }
 
-  /* Room for three notices above the words. */
+  /* Notices turn up right above the button that sends them. From the top corner they would be off
+     the screen of anyone pressing it. Three of them fit below the words. */
   .notices {
     --height-specimen: 30rem;
+    --notices-bottom: var(--space-5);
+    --notices-top: auto;
+
+    align-content: start;
   }
 
   .notices .specimen-line {

@@ -229,8 +229,8 @@ export function ComponentExplorer() {
             <div>
               <dt>Leaving finishes first</dt>
               <dd>
-                What leaves stays on screen until its exit is over. If it had focus, focus moves on
-                to something that stays.
+                When a component plays an exit, what leaves stays on screen until it is over. If it
+                had focus, focus moves on to something that stays.
               </dd>
             </div>
             <div>

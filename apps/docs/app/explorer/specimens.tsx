@@ -487,7 +487,11 @@ function MotionDialogSpecimen() {
       {/* Outside the stage, whose containment would hold the overlay in. */}
       <div ref={setHost} />
       <Controls component="motion-dialog" settings={{ dismissible: dismissible ? "1" : "0" }}>
-        <Switch label="Escape closes it" checked={dismissible} onChange={setDismissible} />
+        <Switch
+          label="Escape or a click outside closes it"
+          checked={dismissible}
+          onChange={setDismissible}
+        />
       </Controls>
     </>
   );
@@ -736,8 +740,8 @@ function FilterGridSpecimen() {
 
 const news = [
   "Point at this and it stays.",
-  "Moves up when the one above leaves.",
-  "Press F8 to bring focus up here.",
+  "Close one and the gap closes too.",
+  "Press F8 to bring focus here.",
 ] as const;
 const limits = [
   ["1", "One"],
@@ -745,11 +749,11 @@ const limits = [
   ["3", "Three"],
 ] as const;
 const noticePosition = {
-  bottom: "auto",
+  bottom: "var(--notices-bottom)",
   maxWidth: "none",
   position: "absolute",
   right: "var(--space-5)",
-  top: "var(--space-5)",
+  top: "var(--notices-top)",
   width: "min(21rem, 100% - 2 * var(--space-5))",
   zIndex: 1,
 } as const;
@@ -763,7 +767,7 @@ function ToastStackSpecimen() {
     <>
       <div className="specimen notices">
         <p className="specimen-line">
-          {sent === 0 ? "News turns up in the corner." : "You can carry on with this."}
+          {sent === 0 ? "News turns up at the edge." : "You can carry on with this."}
         </p>
         <ToastStack
           closeClassName="doc-button notice-close"
