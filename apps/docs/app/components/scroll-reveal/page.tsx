@@ -55,17 +55,11 @@ const examples = [
   },
   {
     id: "styles",
-    title: "Your own CSS, for the Tab key and for print",
-    code: `/* More than your margin, so that Tab brings what waits far enough up to come in. */
-html {
-  scroll-padding-bottom: 40vh;
-}
-
-/* Nobody can scroll on paper, so print everything. */
+    title: "Your own CSS, for print",
+    code: `/* Nobody can scroll on paper, so print everything. */
 @media print {
   [data-easecraft-scroll-reveal] {
     opacity: 1 !important;
-    visibility: visible !important;
   }
 }`,
   },
@@ -96,14 +90,9 @@ const apiRows = [
     "once",
     "boolean",
     "true",
-    "Comes in once and then stops observing. When false, it waits again after it was completely out of view",
+    "Comes in once and then stops observing. When false, it waits again once it is completely out of view and does not have the focus",
   ],
-  [
-    "preset",
-    '"fade" | "rise" | "fade-rise"',
-    '"fade-rise"',
-    "Reveal treatment. While it waits, rise also hides it from the keyboard and screen readers",
-  ],
+  ["preset", '"fade" | "rise" | "fade-rise"', '"fade-rise"', "Reveal treatment"],
   ["duration", "duration token | number", '"normal"', "Reveal duration"],
   [
     "distance",
@@ -211,25 +200,19 @@ export default function ScrollRevealPage() {
             <div>
               <dt>Screen readers</dt>
               <dd>
-                With fade and fade-rise, something that waits is only transparent, so screen readers
-                reach it at any time. With rise they do not. Use that one for decoration.
+                Something that waits is only transparent, so screen readers reach it at any time.
               </dd>
             </div>
             <div>
               <dt>Keyboard</dt>
               <dd>
-                Tab into something that waits scrolls to it, and it comes in. If it is in the window
-                already, but still below your margin, nothing scrolls and the focus stays invisible.
-                Scroll padding that is larger than your margin prevents that.
-                <code>html {"{ scroll-padding-bottom: 40vh }"}</code>
+                The Tab key reaches it too. What gets the focus is there at once, without a wait or
+                a fade, and never hides while it has the focus.
               </dd>
             </div>
             <div>
               <dt>No layout shift</dt>
-              <dd>
-                It takes up its place from the start. Only opacity, visibility, and transforms
-                change.
-              </dd>
+              <dd>It takes up its place from the start. Only opacity and transforms change.</dd>
             </div>
             <div>
               <dt>The first screen</dt>

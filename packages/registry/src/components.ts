@@ -282,6 +282,7 @@ export const componentEntries = [
       keyboard: [],
       notes: [
         "Renders visible semantic content before client enhancement.",
+        "Keeps waiting content within reach and shows it at once when it receives focus.",
         "Skips observation and animation when reduced motion is active or IntersectionObserver is unavailable.",
       ],
       pattern: "content",

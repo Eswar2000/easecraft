@@ -292,8 +292,9 @@ export default function FilterGridPage() {
             <div>
               <dt>Focus stability</dt>
               <dd>
-                Filtering a focused item away moves focus to its nearest remaining neighbor. Items
-                that are leaving are out of reach of the keyboard and screen readers.
+                Filtering a focused item away moves focus to its nearest remaining neighbor, or to
+                the list itself if none is left. Items that are leaving are out of reach of the
+                keyboard and screen readers.
               </dd>
             </div>
             <div>

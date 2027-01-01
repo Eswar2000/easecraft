@@ -238,7 +238,6 @@
 @media print {
   .entrance [data-easecraft-scroll-reveal] {
     opacity: 1 !important;
-    visibility: visible !important;
   }
 
   .entrance-place::before,

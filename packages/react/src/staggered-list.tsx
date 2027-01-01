@@ -228,7 +228,13 @@ function moveFocusFromExitingItem(root: ListElement, item: HTMLLIElement) {
     previousItem = previousItem.previousElementSibling;
   }
 
-  focusElement(previousItem instanceof HTMLLIElement ? previousItem : root);
+  if (previousItem instanceof HTMLLIElement) {
+    focusElement(previousItem);
+    return;
+  }
+
+  // Every item is leaving, so only the list itself can keep the focus.
+  root.focus({ preventScroll: true });
 }
 
 function getScreenPositions(elements: ReadonlyMap<string, HTMLLIElement>) {

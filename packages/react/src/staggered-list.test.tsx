@@ -163,6 +163,33 @@ describe("StaggeredList", () => {
     expect(view.getAllByRole("listitem")).toHaveLength(1);
   });
 
+  it("moves focus to the list itself when no other item is left", () => {
+    const renderButton = (project: Project) => <button type="button">{project.name}</button>;
+    const view = render(
+      <StaggeredList getKey={getProjectKey} items={projects.slice(0, 2)}>
+        {renderButton}
+      </StaggeredList>,
+    );
+    const list = view.getByRole("list");
+
+    act(() => {
+      getAnimationParameters(0).onComplete?.();
+    });
+    view.getByRole("button", { name: "Beta" }).focus();
+    view.rerender(
+      <StaggeredList getKey={getProjectKey} items={[]}>
+        {renderButton}
+      </StaggeredList>,
+    );
+    expect(document.activeElement).toBe(list);
+
+    act(() => {
+      getAnimationParameters(1).onComplete?.();
+    });
+    expect(list.children).toHaveLength(0);
+    expect(document.activeElement).toBe(list);
+  });
+
   it("applies item changes immediately without animation under reduced motion", () => {
     const view = render(
       <MotionProvider reducedMotion="always">
