@@ -125,7 +125,10 @@ export default function StaggeredListPage() {
             </div>
             <div>
               <dt>Focus stability</dt>
-              <dd>Removing a focused item moves focus to its nearest remaining neighbor.</dd>
+              <dd>
+                Removing a focused item moves focus to its nearest remaining neighbor, or to the
+                list itself if none is left.
+              </dd>
             </div>
             <div>
               <dt>Exit retention</dt>

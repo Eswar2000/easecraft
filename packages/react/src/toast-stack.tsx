@@ -92,7 +92,7 @@ interface ToastMotionLayerProps<Id extends ToastStackId> {
   readonly item: ToastStackItem<Id>;
   readonly onComplete: (id: string, state: ToastStackState) => void;
   readonly onDismiss: (id: string, reason: ToastStackDismissReason) => void;
-  readonly onPauseChange: ((id: Id, paused: boolean) => void) | undefined;
+  readonly onPauseChange: (id: Id, paused: boolean) => void;
   readonly registerElement: (id: string, element: HTMLLIElement | null) => void;
   readonly state: ToastStackState;
   readonly toastClassName: string | undefined;
@@ -223,12 +223,14 @@ function resolveEasing(easing: ToastStackEasing, tokens: EasingTokens): string {
   return Object.hasOwn(tokens, easing) ? tokens[easing as keyof EasingTokens] : easing;
 }
 
-function getDocumentPosition(element: HTMLElement): ItemPosition {
+/** Scrolling moves a stack that is part of the page, but not a fixed one. Neither shows up here. */
+function getLayoutPosition(element: HTMLElement, viewport: HTMLElement): ItemPosition {
   const rect = element.getBoundingClientRect();
+  const viewportRect = viewport.getBoundingClientRect();
 
   return {
-    left: rect.left + window.scrollX,
-    top: rect.top + window.scrollY,
+    left: rect.left - viewportRect.left + viewport.offsetLeft,
+    top: rect.top - viewportRect.top + viewport.offsetTop,
   };
 }
 
@@ -265,6 +267,16 @@ function ToastMotionLayer<Id extends ToastStackId>({
       registerElement(id, null);
     };
   }, [id, registerElement, toastElement]);
+
+  // Radix moves the focus to the stack when someone closes a toast, but not when it is swiped away or
+  // taken out of the items. Only Chrome reports focus that disappears with its element.
+  useLayoutEffect(() => {
+    if (state === "exiting" && toastElement?.contains(document.activeElement)) {
+      toastElement
+        .closest<HTMLElement>("[data-easecraft-toast-viewport]")
+        ?.focus({ preventScroll: true });
+    }
+  }, [state, toastElement]);
 
   useLayoutEffect(() => {
     if (!toastElement || !contentElement || state === "present") {
@@ -334,10 +346,10 @@ function ToastMotionLayer<Id extends ToastStackId>({
         }
       }}
       onPause={() => {
-        onPauseChange?.(item.id, true);
+        onPauseChange(item.id, true);
       }}
       onResume={() => {
-        onPauseChange?.(item.id, false);
+        onPauseChange(item.id, false);
       }}
       onSwipeEnd={() => {
         setReason("swipe");
@@ -355,23 +367,30 @@ function ToastMotionLayer<Id extends ToastStackId>({
         style={{ ...defaultContentStyle, ...contentStyle }}
       >
         <Toast.Title data-easecraft-toast-title="">{item.title}</Toast.Title>
+        {/* Radix joins the text of these parts to announce it. The spaces are only for that. */}
         {item.description ? (
-          <Toast.Description data-easecraft-toast-description="">
-            {item.description}
-          </Toast.Description>
+          <>
+            {" "}
+            <Toast.Description data-easecraft-toast-description="">
+              {item.description}
+            </Toast.Description>
+          </>
         ) : null}
         {item.action ? (
-          <Toast.Action
-            altText={item.action.altText}
-            className={actionClassName}
-            data-easecraft-toast-action=""
-            onClick={() => {
-              setReason("action");
-              item.action?.onClick?.();
-            }}
-          >
-            {item.action.label}
-          </Toast.Action>
+          <>
+            {" "}
+            <Toast.Action
+              altText={item.action.altText}
+              className={actionClassName}
+              data-easecraft-toast-action=""
+              onClick={() => {
+                setReason("action");
+                item.action?.onClick?.();
+              }}
+            >
+              {item.action.label}
+            </Toast.Action>
+          </>
         ) : null}
         <Toast.Close
           aria-label={closeLabel}
@@ -426,6 +445,25 @@ export function ToastStack<Id extends ToastStackId = string>({
   const requestedDismissIdsRef = useRef(new Set<string>());
   const itemElementsRef = useRef(new Map<string, HTMLLIElement>());
   const positionsRef = useRef(new Map<string, ItemPosition>());
+  const pausedRef = useRef(false);
+  const viewportRef = useRef<HTMLOListElement>(null);
+  const [providerKey, setProviderKey] = useState(0);
+  const isEmpty = records.length === 0;
+
+  // Radix stops listening for the end of a pause once the stack is empty, so the next toast would
+  // never leave. A new provider is not paused. Keyboard focus keeps the old one until it moves on.
+  const endPause = useCallback(() => {
+    if (pausedRef.current && !viewportRef.current?.contains(document.activeElement)) {
+      pausedRef.current = false;
+      setProviderKey((current) => current + 1);
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (isEmpty) {
+      endPause();
+    }
+  }, [endPause, isEmpty]);
 
   useLayoutEffect(() => {
     if (syncedItemsRef.current === items && syncedLimitRef.current === limit) {
@@ -505,6 +543,12 @@ export function ToastStack<Id extends ToastStackId = string>({
   }
 
   useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+
+    if (!viewport) {
+      return undefined;
+    }
+
     const currentPositions = new Map<string, ItemPosition>();
     const moving: { element: HTMLElement; x: number; y: number }[] = [];
 
@@ -515,7 +559,7 @@ export function ToastStack<Id extends ToastStackId = string>({
         return;
       }
 
-      const currentPosition = getDocumentPosition(element);
+      const currentPosition = getLayoutPosition(element, viewport);
       const previousPosition = positionsRef.current.get(record.id);
       currentPositions.set(record.id, currentPosition);
 
@@ -524,7 +568,8 @@ export function ToastStack<Id extends ToastStackId = string>({
         const y = previousPosition.top - currentPosition.top;
         const content = element.querySelector<HTMLElement>("[data-easecraft-toast-content]");
 
-        if (content && (x !== 0 || y !== 0)) {
+        // Offsets are whole numbers, so less than a pixel is rounding and not a move.
+        if (content && (Math.abs(x) >= 1 || Math.abs(y) >= 1)) {
           moving.push({ element: content, x, y });
         }
       }
@@ -565,6 +610,7 @@ export function ToastStack<Id extends ToastStackId = string>({
   return (
     <Toast.Provider
       duration={duration}
+      key={providerKey}
       label={label}
       swipeDirection={swipeDirection}
       swipeThreshold={swipeThreshold}
@@ -586,7 +632,10 @@ export function ToastStack<Id extends ToastStackId = string>({
           key={record.id}
           onComplete={completeMotion}
           onDismiss={requestDismiss}
-          onPauseChange={onPauseChange}
+          onPauseChange={(id, paused) => {
+            pausedRef.current = paused;
+            onPauseChange?.(id, paused);
+          }}
           registerElement={registerElement}
           state={record.state}
           toastClassName={toastClassName}
@@ -598,6 +647,19 @@ export function ToastStack<Id extends ToastStackId = string>({
         data-easecraft-toast-viewport=""
         hotkey={hotkey}
         label={viewportLabel}
+        onBlur={() => {
+          if (isEmpty) {
+            endPause();
+          }
+        }}
+        onFocus={({ currentTarget }) => {
+          // When a toast closes, Radix moves the focus here, and pauses the others while it stays.
+          // After a click nobody can see that, so only keyboard focus may.
+          if (!currentTarget.matches(":focus-visible")) {
+            currentTarget.blur();
+          }
+        }}
+        ref={viewportRef}
         style={{ ...defaultViewportStyle, ...viewportStyle }}
       />
     </Toast.Provider>

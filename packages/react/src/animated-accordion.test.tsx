@@ -167,6 +167,8 @@ describe("AnimatedAccordion", () => {
     expect(onValueChange).toHaveBeenCalledWith("activity");
     expect(overviewContent.dataset["easecraftState"]).toBe("closing");
     expect(overviewContent.getAttribute("aria-hidden")).toBe("true");
+    expect(overviewContent.hasAttribute("inert")).toBe(true);
+    expect(activityContent.hasAttribute("inert")).toBe(false);
     expect(activityContent.dataset["easecraftState"]).toBe("opening");
     expect(activityContent.hidden).toBe(false);
     expect(animateMock).toHaveBeenCalledWith(
@@ -192,6 +194,7 @@ describe("AnimatedAccordion", () => {
     completeAnimationFor(activityContent);
 
     expect(overviewContent.hidden).toBe(true);
+    expect(overviewContent.hasAttribute("inert")).toBe(false);
     expect(activityContent.dataset["easecraftState"]).toBe("open");
     expect(view.getByRole("region", { name: "Activity" }).textContent).toBe("Activity panel");
   });

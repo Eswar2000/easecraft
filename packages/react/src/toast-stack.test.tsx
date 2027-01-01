@@ -57,11 +57,33 @@ function wait(milliseconds: number) {
   });
 }
 
+/** Every click is a mouse click to jsdom, so it has to be told when focus is visible. */
+function focusWith(device: "keyboard" | "mouse", element: HTMLElement | null | undefined) {
+  if (!element) {
+    throw new Error("Expected an element to focus");
+  }
+
+  vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector) {
+    return selector === ":focus-visible" ? device === "keyboard" : this.closest(selector) === this;
+  });
+  act(() => {
+    element.focus();
+  });
+  return element;
+}
+
+/** As in a browser, the focus moves to a button before it is clicked. */
+function press(button: HTMLElement | undefined, device: "keyboard" | "mouse") {
+  fireEvent.click(focusWith(device, button));
+}
+
 function ControlledToastHarness({
+  duration = 5000,
   limit = 2,
   onDismiss,
   onPauseChange,
 }: {
+  duration?: number;
   limit?: number;
   onDismiss?: (id: string, reason: ToastStackDismissReason) => void;
   onPauseChange?: (id: string, paused: boolean) => void;
@@ -70,6 +92,7 @@ function ControlledToastHarness({
 
   return (
     <ToastStack
+      duration={duration}
       items={items}
       limit={limit}
       onDismiss={(id, reason) => {
@@ -131,6 +154,28 @@ describe("ToastStack", () => {
     expect(polite?.textContent).toContain("Package output is ready.");
     expect(assertive?.textContent).toContain("Review required");
     expect(assertive?.textContent).toContain("Keyboard checks need attention.");
+  });
+
+  it("announces title, description and action as separate words", async () => {
+    render(
+      <ToastStack
+        items={[
+          {
+            action: { altText: "Undo archive", label: "Undo" },
+            description: "Find it in the archive.",
+            id: "archive",
+            title: "Item archived",
+          },
+        ]}
+        onDismiss={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector('[role="status"]')?.textContent).toBe(
+        "Notification Item archived Find it in the archive. Undo archive",
+      );
+    });
   });
 
   it("lets an entrance run on when another notification arrives", async () => {
@@ -283,6 +328,94 @@ describe("ToastStack", () => {
     });
   });
 
+  it("lets the others run out after one is closed with the mouse", async () => {
+    const onDismiss = vi.fn();
+    const view = render(
+      <MotionProvider reducedMotion="always">
+        <ControlledToastHarness duration={200} onDismiss={onDismiss} />
+      </MotionProvider>,
+    );
+    await view.findByText("Build complete");
+    const region = view.getByRole("region");
+
+    fireEvent.pointerMove(region);
+    press(view.getAllByRole("button", { name: "Dismiss notification" })[0], "mouse");
+    fireEvent.pointerLeave(region);
+
+    await waitFor(() => {
+      expect(onDismiss).toHaveBeenCalledWith("review", "timeout");
+    });
+  });
+
+  it.each(["mouse", "keyboard"] as const)(
+    "lets the next one run out after the last was closed with the %s",
+    async (device) => {
+      const onDismiss = vi.fn();
+      const stack = (id: string) => (
+        <MotionProvider reducedMotion="always">
+          <button type="button">Elsewhere</button>
+          <ToastStack duration={200} items={[{ id, title: id }]} onDismiss={onDismiss} />
+        </MotionProvider>
+      );
+      const view = render(stack("first"));
+      await view.findByText("first");
+
+      fireEvent.pointerMove(view.getByRole("region"));
+      press(view.getByRole("button", { name: "Dismiss notification" }), device);
+      expect(view.queryByText("first")).toBeNull();
+
+      if (device === "keyboard") {
+        // The focus is still in the stack, so whatever arrives there waits for it to leave.
+        view.rerender(stack("second"));
+        await view.findByText("second");
+        await act(async () => {
+          await wait(300);
+        });
+        expect(onDismiss).not.toHaveBeenCalledWith("second", "timeout");
+
+        press(view.getByRole("button", { name: "Dismiss notification" }), device);
+        expect(view.queryByText("second")).toBeNull();
+        act(() => {
+          view.getByRole("button", { name: "Elsewhere" }).focus();
+        });
+      }
+
+      view.rerender(stack("last"));
+      await waitFor(() => {
+        expect(onDismiss).toHaveBeenCalledWith("last", "timeout");
+      });
+    },
+  );
+
+  it.each(["mouse", "keyboard"] as const)(
+    "passes %s focus on when the app takes away the toast that has it",
+    async (device) => {
+      const onDismiss = vi.fn();
+      const stack = (...ids: string[]) => (
+        <MotionProvider reducedMotion="always">
+          <ToastStack
+            duration={200}
+            items={ids.map((id) => ({ id, title: id }))}
+            onDismiss={onDismiss}
+          />
+        </MotionProvider>
+      );
+      const view = render(stack("first", "second"));
+      const title = await view.findByText("first");
+
+      focusWith(device, title.closest("li"));
+      view.rerender(stack("second"));
+
+      if (device === "keyboard") {
+        expect(document.activeElement?.hasAttribute("data-easecraft-toast-viewport")).toBe(true);
+      } else {
+        await waitFor(() => {
+          expect(onDismiss).toHaveBeenCalledWith("second", "timeout");
+        });
+      }
+    },
+  );
+
   it("reports a completed pointer swipe as its dismissal reason", async () => {
     const onDismiss = vi.fn();
     const view = render(
@@ -370,6 +503,40 @@ describe("ToastStack", () => {
       y: [70, 0],
     });
   });
+
+  it.each([
+    ["fixed", 0, []],
+    ["part of the page", -400, []],
+    [
+      "at the bottom of the window",
+      0,
+      [{ duration: 300, ease: "inOut(3)", x: [0, 0], y: [70, 0] }],
+    ],
+  ] as const)(
+    "ignores scrolling, but not real moves, in a stack that is %s",
+    async (place, scrolledTo, moves) => {
+      const view = render(<ToastStack items={notifications.slice(0, 1)} onDismiss={vi.fn()} />);
+      const title = await view.findByText("Build complete");
+      const content = title.closest("[data-easecraft-toast-content]");
+      const offset = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(500);
+      completeContentAnimation(0);
+      animateMock.mockClear();
+
+      vi.spyOn(window, "scrollY", "get").mockReturnValue(400);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, scrolledTo, 300, 60),
+      );
+      if (place.startsWith("at the bottom")) offset.mockReturnValue(430);
+      view.rerender(<ToastStack items={notifications.slice(0, 2)} onDismiss={vi.fn()} />);
+      await view.findByText("Review required");
+
+      expect(
+        animateMock.mock.calls
+          .filter(([target]) => target === content)
+          .map(([, motion]) => motion as unknown),
+      ).toEqual(moves);
+    },
+  );
 
   it("settles entry and exit immediately under reduced motion", async () => {
     const view = render(

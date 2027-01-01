@@ -41,6 +41,33 @@ const projects = [
   { id: 5, name: "Epsilon" },
 ] satisfies readonly Project[];
 
+const getProjectKey = (project: Project) => project.id;
+const renderName = (project: Project) => project.name;
+
+/** Gives displayed items 50px rows in DOM order, below the list's `data-top` and what scrolled. */
+function mockRows(getScrolled = () => 0) {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const list = this.closest<HTMLElement>("ul");
+
+    if (!list || list.hidden) {
+      return new DOMRect();
+    }
+
+    const row = Array.from(list.children).indexOf(this);
+
+    return new DOMRect(0, Number(list.dataset["top"] ?? 0) + row * 50 - getScrolled(), 100, 40);
+  });
+}
+
+function getMoves() {
+  return animateMock.mock.calls
+    .filter(([, parameters]) => "x" in (parameters as object))
+    .map(([item, parameters]) => [
+      (item as HTMLElement).textContent,
+      (parameters as { y: number[] }).y[0],
+    ]);
+}
+
 function getAnimationParameters(callIndex: number) {
   return animateMock.mock.calls[callIndex]?.[1] as { onComplete?: () => void };
 }
@@ -136,6 +163,33 @@ describe("StaggeredList", () => {
     expect(view.getAllByRole("listitem")).toHaveLength(1);
   });
 
+  it("moves focus to the list itself when no other item is left", () => {
+    const renderButton = (project: Project) => <button type="button">{project.name}</button>;
+    const view = render(
+      <StaggeredList getKey={getProjectKey} items={projects.slice(0, 2)}>
+        {renderButton}
+      </StaggeredList>,
+    );
+    const list = view.getByRole("list");
+
+    act(() => {
+      getAnimationParameters(0).onComplete?.();
+    });
+    view.getByRole("button", { name: "Beta" }).focus();
+    view.rerender(
+      <StaggeredList getKey={getProjectKey} items={[]}>
+        {renderButton}
+      </StaggeredList>,
+    );
+    expect(document.activeElement).toBe(list);
+
+    act(() => {
+      getAnimationParameters(1).onComplete?.();
+    });
+    expect(list.children).toHaveLength(0);
+    expect(document.activeElement).toBe(list);
+  });
+
   it("applies item changes immediately without animation under reduced motion", () => {
     const view = render(
       <MotionProvider reducedMotion="always">
@@ -161,63 +215,118 @@ describe("StaggeredList", () => {
     expect(view.getAllByRole("listitem")).toHaveLength(1);
   });
 
-  it("preserves keyed DOM nodes and animates their measured reorder deltas", () => {
-    const alphaProject = projects[0];
-    const betaProject = projects[1];
-
-    if (!alphaProject || !betaProject) {
-      throw new Error("Expected reorder fixtures");
-    }
-
+  it.each([
+    { listScrolled: 300, scrollY: 300, what: "the page" },
+    { listScrolled: 0, scrollY: 300, what: "the page behind a fixed or sticky list" },
+    { listScrolled: 300, scrollY: 0, what: "a panel around the list" },
+  ])("keeps DOM nodes and animates only real moves after $what scrolled", (after) => {
+    let scrolled = false;
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() => (scrolled ? after.scrollY : 0));
+    mockRows(() => (scrolled ? after.listScrolled : 0));
     const view = render(
-      <StaggeredList getKey={(project: Project) => project.id} items={projects.slice(0, 2)}>
-        {(project) => project.name}
+      <StaggeredList getKey={getProjectKey} items={projects.slice(0, 3)}>
+        {renderName}
       </StaggeredList>,
     );
-    const alphaItem = view.getByText("Alpha").closest("li");
-    const betaItem = view.getByText("Beta").closest("li");
-
-    if (!alphaItem || !betaItem) {
-      throw new Error("Expected semantic list items");
-    }
-
-    let reordered = false;
-    let scrollOffset = 0;
-    vi.spyOn(window, "scrollY", "get").mockImplementation(() => scrollOffset);
-    vi.spyOn(alphaItem, "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(0, (reordered ? 50 : 0) - scrollOffset, 100, 40),
-    );
-    vi.spyOn(betaItem, "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(0, (reordered ? 0 : 50) - scrollOffset, 100, 40),
-    );
+    const [alphaItem, betaItem, gammaItem] = view.getAllByRole("listitem");
 
     act(() => {
       getAnimationParameters(0).onComplete?.();
     });
     animateMock.mockClear();
-    reordered = true;
-    scrollOffset = 300;
-
+    scrolled = true;
     view.rerender(
-      <StaggeredList getKey={(project: Project) => project.id} items={[betaProject, alphaProject]}>
-        {(project) => project.name}
+      <StaggeredList getKey={getProjectKey} items={projects.slice(0, 2).reverse()}>
+        {renderName}
       </StaggeredList>,
     );
 
-    const reorderedItems = view.getAllByRole("listitem");
-    expect(reorderedItems).toEqual([betaItem, alphaItem]);
+    expect(view.getAllByRole("listitem", { hidden: true })).toEqual([
+      betaItem,
+      alphaItem,
+      gammaItem,
+    ]);
     expect(animateMock).toHaveBeenCalledWith(betaItem, {
       duration: 300,
       ease: "inOut(3)",
       x: [0, 0],
       y: [50, 0],
     });
-    expect(animateMock).toHaveBeenCalledWith(alphaItem, {
-      duration: 300,
-      ease: "inOut(3)",
-      x: [0, 0],
-      y: [-50, 0],
+    expect(getMoves()).toEqual([
+      ["Beta", 50],
+      ["Alpha", -50],
+    ]);
+  });
+
+  it("closes the gap of a removed item by its height, even if the page scrolled meanwhile", () => {
+    let scrollY = 0;
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() => scrollY);
+    mockRows();
+    const view = render(
+      <StaggeredList getKey={getProjectKey} items={projects.slice(0, 2)}>
+        {renderName}
+      </StaggeredList>,
+    );
+
+    act(() => {
+      getAnimationParameters(0).onComplete?.();
     });
+    view.rerender(
+      <StaggeredList getKey={getProjectKey} items={projects.slice(1, 2)}>
+        {renderName}
+      </StaggeredList>,
+    );
+    expect(getMoves()).toEqual([]);
+
+    scrollY = 300;
+    act(() => {
+      getAnimationParameters(1).onComplete?.();
+    });
+    expect(getMoves()).toEqual([["Beta", 50]]);
+  });
+
+  it("starts moves from where items were shown before the same update moved or showed the list", () => {
+    mockRows();
+    // Browsers scroll the page during an update to keep the reader's place. That is not a move.
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() =>
+      Number(document.querySelector("ul")?.dataset["top"] ?? 0),
+    );
+    const view = render(
+      <StaggeredList data-top={100} getKey={getProjectKey} items={projects.slice(0, 2)}>
+        {renderName}
+      </StaggeredList>,
+    );
+
+    act(() => {
+      getAnimationParameters(0).onComplete?.();
+    });
+    view.rerender(
+      <StaggeredList data-top={140} getKey={getProjectKey} items={projects.slice(0, 2).reverse()}>
+        {renderName}
+      </StaggeredList>,
+    );
+    expect(getMoves()).toEqual([
+      ["Beta", 10],
+      ["Alpha", -90],
+    ]);
+
+    view.rerender(
+      <StaggeredList
+        data-top={140}
+        getKey={getProjectKey}
+        hidden
+        items={projects.slice(0, 2).reverse()}
+      >
+        {renderName}
+      </StaggeredList>,
+    );
+    animateMock.mockClear();
+    view.rerender(
+      <StaggeredList data-top={140} getKey={getProjectKey} items={projects.slice(0, 2)}>
+        {renderName}
+      </StaggeredList>,
+    );
+    expect(getMoves()).toEqual([]);
   });
 
   it("starts over only when an item or its key changes, not on every new array or function", () => {

@@ -444,16 +444,101 @@ describe("ScrollReveal", () => {
     expect(element.style.opacity).toBe("");
   });
 
-  it("uses visibility for a rise-only waiting state", () => {
+  it("waits within reach of the keyboard and screen readers with rise, and then only moves", () => {
+    const view = render(<ScrollReveal preset="rise">Content</ScrollReveal>);
+    const element = view.getByText("Content");
+
+    expect(element.style.opacity).toBe("0");
+    expect(element.style.visibility).toBe("");
+
+    notify(getObserver(), entry(element, 1));
+    expect(element.style.opacity).toBe("");
+    expect(animateMock.mock.calls[0]?.[1]).not.toHaveProperty("opacity");
+  });
+
+  it.each([
+    { ratio: 0.05, state: "waiting" },
+    { ratio: 1, state: "revealing" },
+  ])("shows content that gets the focus at once while it is $state", ({ ratio, state }) => {
+    const onReveal = vi.fn();
+    const onVisibilityChange = vi.fn();
     const view = render(
-      <ScrollReveal data-testid="reveal" preset="rise">
-        Content
+      <ScrollReveal
+        data-testid="reveal"
+        delay={1000}
+        onReveal={onReveal}
+        onVisibilityChange={onVisibilityChange}
+      >
+        <button type="button">Open</button>
       </ScrollReveal>,
     );
     const element = view.getByTestId("reveal");
+    const observer = getObserver();
+    notify(observer, entry(element, ratio));
+    expect(element.dataset["easecraftScrollState"]).toBe(state);
 
+    act(() => {
+      view.getByRole("button").focus();
+    });
+    expect(element.dataset["easecraftScrollState"]).toBe("revealed");
     expect(element.style.opacity).toBe("");
-    expect(element.style.visibility).toBe("hidden");
+    expect(observer.disconnect).toHaveBeenCalledOnce();
+
+    animateMock.mock.calls.forEach((_, index) => {
+      completeAnimation(index);
+    });
+    notify(observer, entry(element, 1));
+    expect(onReveal).toHaveBeenCalledOnce();
+    expect(onVisibilityChange.mock.calls).toEqual([[true]]);
+  });
+
+  it("never hides the focus in repeat mode, and waits again once it is elsewhere", () => {
+    const onVisibilityChange = vi.fn();
+    const view = render(
+      <>
+        <ScrollReveal data-testid="reveal" onVisibilityChange={onVisibilityChange} once={false}>
+          <button type="button">Inside</button>
+        </ScrollReveal>
+        <button type="button">Outside</button>
+      </>,
+    );
+    const element = view.getByTestId("reveal");
+    const observer = getObserver();
+
+    act(() => {
+      view.getByRole("button", { name: "Inside" }).focus();
+    });
+    notify(observer, entry(element, 1), entry(element, 0));
+    expect(element.style.opacity).toBe("");
+    notify(observer, entry(element, 1));
+    expect(element.dataset["easecraftScrollState"]).toBe("revealed");
+    expect(animateMock).not.toHaveBeenCalled();
+    expect(onVisibilityChange.mock.calls).toEqual([[true], [false], [true]]);
+
+    act(() => {
+      view.getByRole("button", { name: "Outside" }).focus();
+    });
+    notify(observer, entry(element, 0));
+    expect(element.dataset["easecraftScrollState"]).toBe("waiting");
+    expect(element.style.opacity).toBe("0");
+    notify(observer, entry(element, 1));
+    expect(animateMock).toHaveBeenCalledOnce();
+  });
+
+  it("leaves content visible that already had the focus before the page hydrated", () => {
+    const reveal = (
+      <ScrollReveal data-testid="reveal">
+        <button type="button">Open</button>
+      </ScrollReveal>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(reveal);
+    document.body.append(container);
+    container.querySelector("button")?.focus();
+    const view = render(reveal, { container, hydrate: true });
+
+    expect(view.getByTestId("reveal").dataset["easecraftScrollState"]).toBe("revealed");
+    expect(view.getByTestId("reveal").style.opacity).toBe("");
   });
 
   it("stays visible without an observer implementation", () => {

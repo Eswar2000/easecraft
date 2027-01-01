@@ -52,7 +52,6 @@ type ScrollRevealComponent = <TagName extends ScrollRevealTagName = "div">(
 interface MotionStyleSnapshot {
   readonly opacity: string;
   readonly transform: string;
-  readonly visibility: string;
 }
 
 function assignRef(ref: ForwardedRef<HTMLElement>, value: HTMLElement | null) {
@@ -89,14 +88,12 @@ function getMotionStyle(element: HTMLElement): MotionStyleSnapshot {
   return {
     opacity: element.style.opacity,
     transform: element.style.transform,
-    visibility: element.style.visibility,
   };
 }
 
 function applyMotionStyle(element: HTMLElement, snapshot: MotionStyleSnapshot) {
   element.style.opacity = snapshot.opacity;
   element.style.transform = snapshot.transform;
-  element.style.visibility = snapshot.visibility;
 }
 
 function ScrollRevealImplementation(
@@ -164,13 +161,8 @@ function ScrollRevealImplementation(
       transitionScope?.revert();
       transitionScope = null;
       applyMotionStyle(element, authoredStyle);
-
-      if (preset === "rise") {
-        element.style.visibility = "hidden";
-      } else {
-        element.style.opacity = "0";
-      }
-
+      // Only transparent, so the keyboard and screen readers can still reach it.
+      element.style.opacity = "0";
       element.dataset["easecraftScrollState"] = "waiting";
     }
 
@@ -178,6 +170,27 @@ function ScrollRevealImplementation(
       if (observing) {
         observing = false;
         observer.disconnect();
+        element.removeEventListener("focusin", showFocus);
+      }
+    }
+
+    function finish() {
+      triggered = true;
+      transitionId += 1;
+      restoreVisible("revealed");
+
+      if (once) {
+        disconnect();
+      }
+
+      onVisibilityChangeRef.current?.(true);
+      onRevealRef.current?.();
+    }
+
+    // People have to see where the focus is, so what gets it neither waits nor moves.
+    function showFocus() {
+      if (element.dataset["easecraftScrollState"] !== "revealed") {
+        finish();
       }
     }
 
@@ -203,16 +216,9 @@ function ScrollRevealImplementation(
           duration: resolvedDuration,
           ease: resolvedEasing,
           onComplete: () => {
-            if (currentTransitionId !== transitionId || !transitionScope) {
-              return;
+            if (currentTransitionId === transitionId && transitionScope) {
+              finish();
             }
-
-            restoreVisible("revealed");
-            if (once) {
-              disconnect();
-            }
-            onVisibilityChangeRef.current?.(true);
-            onRevealRef.current?.();
           },
           ...(preset === "rise" ? {} : { opacity: [0, 1] }),
           ...(preset === "fade" ? {} : { y: [travel, 0] }),
@@ -233,12 +239,23 @@ function ScrollRevealImplementation(
 
           if (entry.isIntersecting) {
             if (!triggered && entry.intersectionRatio >= minimumRatio) {
-              reveal(entry);
+              // It is still visible if it had the focus when it left.
+              if (element.dataset["easecraftScrollState"] === "revealed") {
+                finish();
+              } else {
+                reveal(entry);
+              }
             }
           } else if (!once && triggered) {
             transitionId += 1;
             triggered = false;
-            hide();
+
+            if (element.contains(document.activeElement)) {
+              restoreVisible("revealed");
+            } else {
+              hide();
+            }
+
             onVisibilityChangeRef.current?.(false);
           }
         }
@@ -253,6 +270,12 @@ function ScrollRevealImplementation(
 
     hide();
     observer.observe(element);
+    element.addEventListener("focusin", showFocus);
+
+    // The focus can be here already, for example from before the page hydrated.
+    if (element.contains(document.activeElement)) {
+      showFocus();
+    }
 
     return () => {
       transitionId += 1;

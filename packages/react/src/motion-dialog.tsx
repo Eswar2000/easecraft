@@ -378,7 +378,8 @@ function MotionDialogLayer({
 
             if (initialFocus) {
               event.preventDefault();
-              initialFocus.focus({ preventScroll: true });
+              // The browser may scroll here, because a tall dialog can have this below its edge.
+              initialFocus.focus();
             }
           }}
           ref={contentRef}

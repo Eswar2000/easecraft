@@ -9,32 +9,88 @@ export const metadata: Metadata = {
   description: "Accessible viewport reveals with visible SSR and no-JavaScript fallbacks.",
 };
 
-const usageCode = `import { ScrollReveal } from "easecraft";
+const examples = [
+  {
+    id: "usage",
+    title: "Package usage",
+    code: `import { ScrollReveal } from "easecraft";
 
 <ScrollReveal
   preset="fade-rise"
-  threshold={0.2}
-  rootMargin="0px 0px -10% 0px"
+  threshold={0.5}
+  rootMargin="0px 0px -25% 0px"
 >
   <ProjectCard />
-</ScrollReveal>`;
+</ScrollReveal>`,
+  },
+  {
+    id: "turns",
+    title: "Side by side, one after the other",
+    code: `<ul className="team">
+  {people.map((person, index) => (
+    <ScrollReveal as="li" key={person.id} delay={index * 100}>
+      <Profile person={person} />
+    </ScrollReveal>
+  ))}
+</ul>`,
+  },
+  {
+    id: "panel",
+    title: "Inside a scrolling panel, measured from the edges of the panel",
+    code: `const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+
+<div
+  aria-label="Release notes"
+  className="panel"
+  ref={setPanel}
+  role="region"
+  tabIndex={0}
+>
+  {releases.map((release) => (
+    <ScrollReveal as="article" key={release.id} observerRoot={panel}>
+      <ReleaseNote release={release} />
+    </ScrollReveal>
+  ))}
+</div>`,
+  },
+  {
+    id: "styles",
+    title: "Your own CSS, for print",
+    code: `/* Nobody can scroll on paper, so print everything. */
+@media print {
+  [data-easecraft-scroll-reveal] {
+    opacity: 1 !important;
+  }
+}`,
+  },
+] as const;
 
 const apiRows = [
-  ["children", "ReactNode", "required", "Content available before enhancement"],
+  ["children", "ReactNode", "none", "What comes in. It is part of the page from the start"],
   ["as", "HTML tag", '"div"', "Polymorphic semantic host"],
-  ["observerRoot", "Element | Document | null", "viewport", "Bounded observer root"],
   [
     "threshold",
     "number | readonly number[]",
     "0.15",
-    "Minimum visible ratio, clamped from 0 to 1. Arrays use the lowest threshold; an empty array uses 0.",
+    "How much of it has to be in view, from 0 to 1. Of several numbers the lowest counts, and an empty list counts as 0",
   ],
-  ["rootMargin", "string", '"0px 0px -10% 0px"', "Observer boundary adjustment"],
+  [
+    "rootMargin",
+    "string",
+    '"0px 0px -10% 0px"',
+    "Moves the edges of the view, in px or %. Negative values move them inwards, so that it starts later",
+  ],
+  [
+    "observerRoot",
+    "Element | Document | null",
+    "null",
+    "The scrolling element whose edges count. Without one, it is the window",
+  ],
   [
     "once",
     "boolean",
     "true",
-    "Disconnect after the first reveal. When false, rearm after a full exit.",
+    "Comes in once and then stops observing. When false, it waits again once it is completely out of view and does not have the focus",
   ],
   ["preset", '"fade" | "rise" | "fade-rise"', '"fade-rise"', "Reveal treatment"],
   ["duration", "duration token | number", '"normal"', "Reveal duration"],
@@ -42,33 +98,35 @@ const apiRows = [
     "distance",
     "distance token | number",
     '"medium"',
-    "Reveal travel, limited to the intersecting height in repeat mode",
+    "How far it rises. A negative number lets it come from above. When once is false, never further than what shows of it",
   ],
-  ["delay", "number", "0", "Delay before reveal"],
+  ["delay", "number", "0", "Wait before it starts, in milliseconds"],
   ["easing", "easing token | string", '"enter"', "Reveal easing"],
-  ["onReveal", "() => void", "none", "Completed reveal callback"],
+  ["onReveal", "() => void", "none", "Called when it has come in"],
   [
     "onVisibilityChange",
     "(visible) => void",
     "none",
-    "True after a reveal completes; false on exit in repeat mode",
+    "Called with true when it has come in and, when once is false, with false when it has left",
   ],
 ] as const;
 
 export default function ScrollRevealPage() {
   return (
-    <div className="site-shell">
+    <div className="site-shell doc-page">
       <SiteHeader page="component" />
 
-      <main className="component-detail-main">
-        <section className="component-detail-heading" aria-labelledby="component-title">
+      <main className="doc-main">
+        <section className="doc-header" aria-labelledby="component-title">
           <div>
-            <p className="eyebrow">Component / Layout</p>
-            <h1 id="component-title">Scroll Reveal</h1>
+            <p className="doc-label">Component / Layout</p>
+            <h1 className="doc-title" id="component-title">
+              Scroll Reveal
+            </h1>
           </div>
-          <p>
-            Reveal content inside the page or a bounded scroller without global scroll handlers.
-            Server markup remains visible, dimensions stay stable, and observation is progressive.
+          <p className="doc-lead">
+            Keeps something back until the reader gets to it. Its place is there from the start, so
+            nothing around it moves. Without JavaScript it simply shows.
           </p>
         </section>
 
@@ -78,23 +136,34 @@ export default function ScrollRevealPage() {
           <ComponentDeliveryPanel slug="scroll-reveal" />
         </div>
 
-        <section className="component-doc-band usage-band" aria-labelledby="usage-title">
-          <div>
-            <p className="eyebrow">Package usage</p>
-            <h2 id="usage-title">Use it</h2>
+        <section className="doc-section" aria-labelledby="usage-title">
+          <h2 className="doc-section-title" id="usage-title">
+            Use it
+          </h2>
+          <div className="entrance-examples">
+            {examples.map(({ code, id, title }) => (
+              <figure className="doc-code" key={id}>
+                <figcaption className="doc-label" id={`${id}-caption`}>
+                  {title}
+                </figcaption>
+                <pre aria-labelledby={`${id}-caption`} role="group">
+                  <code>{code}</code>
+                </pre>
+              </figure>
+            ))}
           </div>
-          <pre>
-            <code>{usageCode}</code>
-          </pre>
         </section>
 
-        <section className="component-doc-band" id="api" aria-labelledby="api-title">
-          <div>
-            <p className="eyebrow">Typed contract</p>
-            <h2 id="api-title">API</h2>
-          </div>
-          <div className="api-table-wrap">
-            <table>
+        <section className="doc-section" id="api" aria-labelledby="api-title">
+          <h2 className="doc-section-title" id="api-title">
+            API
+          </h2>
+          <div
+            aria-labelledby="api-title"
+            className="doc-table-wrap entrance-reference"
+            role="group"
+          >
+            <table className="doc-table">
               <thead>
                 <tr>
                   <th scope="col">Prop</th>
@@ -106,9 +175,15 @@ export default function ScrollRevealPage() {
               <tbody>
                 {apiRows.map(([prop, type, defaultValue, purpose]) => (
                   <tr key={prop}>
-                    <th scope="row">{prop}</th>
-                    <td>{type}</td>
-                    <td>{defaultValue}</td>
+                    <th scope="row">
+                      <code>{prop}</code>
+                    </th>
+                    <td>
+                      <code>{type}</code>
+                    </td>
+                    <td>
+                      <code>{defaultValue}</code>
+                    </td>
                     <td>{purpose}</td>
                   </tr>
                 ))}
@@ -117,35 +192,59 @@ export default function ScrollRevealPage() {
           </div>
         </section>
 
-        <section
-          className="component-doc-band accessibility-band"
-          id="accessibility"
-          aria-labelledby="accessibility-title"
-        >
-          <div>
-            <p className="eyebrow">Release requirement</p>
-            <h2 id="accessibility-title">Accessibility</h2>
-          </div>
-          <dl>
+        <section className="doc-section" id="accessibility" aria-labelledby="accessibility-title">
+          <h2 className="doc-section-title" id="accessibility-title">
+            Accessibility
+          </h2>
+          <dl className="doc-notes">
             <div>
-              <dt>Progressive enhancement</dt>
-              <dd>Content is visible in SSR markup and remains available without JavaScript.</dd>
+              <dt>Screen readers</dt>
+              <dd>
+                Something that waits is only transparent, so screen readers reach it at any time.
+              </dd>
+            </div>
+            <div>
+              <dt>Keyboard</dt>
+              <dd>
+                The Tab key reaches it too. What gets the focus is there at once, without a wait or
+                a fade, and never hides while it has the focus.
+              </dd>
             </div>
             <div>
               <dt>No layout shift</dt>
-              <dd>Only opacity, visibility, and transforms change during observation.</dd>
+              <dd>It takes up its place from the start. Only opacity and transforms change.</dd>
             </div>
             <div>
-              <dt>Bounded observation</dt>
+              <dt>The first screen</dt>
               <dd>
-                The target must intersect the root and meet or exceed the threshold, even on the
-                first observation. Zero includes edge contact; 1 requires the whole target. A target
-                larger than the root after margins may never reach a high threshold.
+                Do not wrap what people see first. It would disappear for a moment after the page
+                has loaded.
+              </dd>
+            </div>
+            <div>
+              <dt>Tall content</dt>
+              <dd>
+                The threshold counts from the whole element. If it is taller than the view, it never
+                reaches a high one and would never come in.
+              </dd>
+            </div>
+            <div>
+              <dt>Print</dt>
+              <dd>
+                What nobody has scrolled to is missing on paper, unless your CSS shows it as in the
+                example above.
               </dd>
             </div>
             <div>
               <dt>Reduced motion</dt>
               <dd>Content remains immediately visible and no observer or animation is created.</dd>
+            </div>
+            <div>
+              <dt>Without JavaScript</dt>
+              <dd>
+                The server sends everything visible. It waits only in a browser that can bring it
+                back.
+              </dd>
             </div>
           </dl>
         </section>
