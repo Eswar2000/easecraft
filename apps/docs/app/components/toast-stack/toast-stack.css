@@ -1,0 +1,247 @@
+/*
+ * The Toast Stack specimen: news beside a page that stays as it is. Each notification stands on its
+ * own line, and the line is its time. The rest of the page comes from design-system/patterns.css.
+ */
+
+.news {
+  container-type: inline-size;
+  margin-bottom: var(--space-section);
+  padding-top: var(--space-6);
+  border-top: var(--rule-section);
+}
+
+.news .doc-segmented button {
+  text-transform: none;
+}
+
+.news-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6) var(--space-7);
+}
+
+.news-statement {
+  max-width: 7.5em;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: min(clamp(2.5rem, 6.8cqi, 5.25rem), 15cqi);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+}
+
+.news-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* Room for three is kept, so nothing below moves. The empty state lies under the first of them. */
+.news-stack {
+  display: grid;
+  min-height: 25rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.news-stack > :not(.news-waiting) {
+  grid-area: 1 / 1;
+}
+
+.news-viewport:focus-visible {
+  outline-offset: 7px;
+}
+
+/* The focus ring hangs out past the column, so the type stays on its edge. */
+.news-viewport > li {
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+}
+
+.news-viewport > li:focus-visible {
+  outline-offset: 0;
+}
+
+.news-viewport [data-swipe="cancel"] {
+  transition: transform var(--duration-fast) ease-out;
+}
+
+/* Paper, so that one on the move never shows through another. */
+.news-item {
+  --easecraft-toast-background: var(--color-page);
+  --easecraft-toast-foreground: var(--color-text);
+  --easecraft-toast-padding: var(--space-3) 0 var(--space-4);
+  --easecraft-toast-radius: 0;
+  --easecraft-toast-shadow: none;
+
+  position: relative;
+  grid-template: "title action close" auto "text text text" auto / minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.news-item [data-easecraft-toast-title],
+.news-empty p:first-child {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.2rem + 1.5cqi, 2.25rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+.news-item [data-easecraft-toast-title] {
+  grid-area: title;
+}
+
+.news-item [data-easecraft-toast-description] {
+  grid-area: text;
+  color: var(--color-text-secondary);
+}
+
+.news-empty {
+  align-self: start;
+  padding: var(--easecraft-toast-padding);
+  color: var(--color-text-muted);
+}
+
+.news-empty p {
+  margin: 0;
+}
+
+/* As tall as the row with the close button. */
+.news-empty p:first-child {
+  display: flex;
+  min-height: var(--height-control);
+  align-items: center;
+}
+
+.news-item [data-easecraft-toast-action] {
+  grid-area: action;
+}
+
+/* Only the sign shows. Its name stays for screen readers. */
+.news-close {
+  display: grid;
+  width: var(--height-control);
+  height: var(--height-control);
+  grid-area: close;
+  place-items: center;
+  margin-right: calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  color: var(--color-accent);
+  background: none;
+  font-size: 0;
+}
+
+.news-close::before {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1;
+  content: "\00d7";
+}
+
+@media (hover: hover) {
+  .news-close:hover {
+    color: var(--color-text);
+    background: var(--color-hover);
+  }
+}
+
+.news-close:active {
+  color: var(--color-text);
+  background: var(--color-active);
+}
+
+/* The thin rule stays. The cyan part is the time that is left, and stops when the stack does. All of
+   it is border, because forced-colors mode drops backgrounds. */
+.news-item::after,
+.news-line {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-bottom: var(--rule-frame);
+  content: "";
+}
+
+.news-line {
+  z-index: 1;
+  border-bottom: 0.25rem solid var(--color-guide);
+  transform-origin: 0 100%;
+  animation: news-run-out linear forwards;
+}
+
+.news[data-paused="true"] .news-line {
+  animation-play-state: paused;
+}
+
+.news-line[data-stays] {
+  border-color: var(--color-accent);
+}
+
+.news-line[data-stays],
+.news[data-still="true"] .news-line {
+  animation: none;
+}
+
+@keyframes news-run-out {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.news-waiting {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+}
+
+@container (min-width: 58rem) {
+  .news-stage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .news-stack {
+    min-height: 21rem;
+  }
+}
+
+.news-examples {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.news-reference {
+  container-type: inline-size;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.news-reference h3 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+}
+
+/* Types wrap, so that the purpose keeps room to read. */
+@media (min-width: 701px) {
+  .news-reference .doc-table td:last-child {
+    min-width: 16rem;
+  }
+
+  .news-reference .doc-table td code {
+    white-space: normal;
+  }
+}
+
+/* With room for it, only the widest do. */
+@container (min-width: 51.5rem) {
+  .news-reference .doc-table td:nth-child(2) {
+    min-width: 15.25rem;
+  }
+}
