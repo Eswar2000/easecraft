@@ -1,0 +1,726 @@
+/*
+ * The component explorer: an index of every component, beside a stage that plays one of them.
+ * Black bands name things, and whatever stands on paper is the component itself. The open row is a
+ * yellow marker that cuts through the heavy rule and joins its stage, as in Animated Tabs.
+ * Everything shared with other pages comes from design-system/patterns.css.
+ */
+
+/* This page has the longest navigation. When text is enlarged, the links wrap, so that the sticky
+   header stays short. */
+.explorer .site-header {
+  column-gap: var(--space-4);
+}
+
+.explorer .site-header nav {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Shows in full or not at all. Beside this many links, enlarged text would leave it a letter wide. */
+.explorer .release-status {
+  --shown: calc((100vw - 22rem) * 999);
+
+  max-width: clamp(0rem, var(--shown), 12rem);
+  max-height: clamp(0rem, var(--shown), 4rem);
+  overflow: clip;
+  overflow-wrap: normal;
+}
+
+.explorer .doc-main {
+  padding-top: var(--space-6);
+}
+
+.explorer .doc-header {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.explorer .doc-title {
+  margin: 0;
+}
+
+.explorer .doc-header .doc-lead {
+  max-width: none;
+  text-wrap: balance;
+}
+
+/* Labels here are written the way they should read. */
+.explorer .doc-segmented button {
+  text-transform: none;
+}
+
+/* The sheet. A stage follows its own row in the document, so Tab leads from a name into its stage.
+   Beside the index, the wrappers step aside and let the stage span every row. The last row takes
+   what the stage needs beyond the index. */
+
+.sheet {
+  --bar: 0.5rem;
+
+  display: grid;
+  grid-template: repeat(var(--rows), auto) 1fr / min(25rem, 42%) minmax(0, 1fr);
+  margin-bottom: var(--space-section);
+  border-top: var(--rule-section);
+}
+
+.sheet-group,
+.sheet-group > ul,
+.sheet-group > ul > li {
+  display: contents;
+}
+
+/* An empty marker, unlike none, keeps list semantics in Safari. */
+.sheet-group > ul {
+  margin: 0;
+  padding: 0;
+  list-style-type: "";
+}
+
+.sheet-tools {
+  display: grid;
+  grid-column: 1;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3) 0;
+}
+
+.sheet-search {
+  width: 100%;
+  min-height: var(--height-control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.sheet-tools .doc-segmented {
+  width: 100%;
+}
+
+.sheet-tools .doc-segmented button {
+  padding-inline: var(--space-2);
+}
+
+.sheet-group > h2,
+.stage-header {
+  --color-focus: var(--color-focus-inverse);
+
+  color: var(--color-text-inverse);
+  background: var(--color-surface-inverse);
+}
+
+/* The border is for forced colors, which drop the band. */
+.sheet-group > h2 {
+  grid-column: 1;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--rule-frame);
+  font-family: var(--font-body);
+  font-size: var(--text-supporting);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-control);
+}
+
+.sheet-row {
+  display: grid;
+  grid-column: 1;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--rule-row);
+  color: var(--color-text);
+  line-height: var(--leading-control);
+  text-decoration: none;
+}
+
+.sheet-row strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+}
+
+.sheet-row strong + span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting);
+}
+
+@media (hover: hover) {
+  .sheet-row:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.sheet-row[aria-current] {
+  position: relative;
+  margin-right: calc(-1 * var(--bar));
+  padding-right: calc(var(--space-3) + var(--bar));
+  background: var(--color-highlight);
+}
+
+.sheet-row:active {
+  background: var(--color-active);
+}
+
+.sheet-row:active strong + span {
+  color: inherit;
+}
+
+.sheet-row:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+
+.sheet-empty {
+  display: grid;
+  grid-column: 1 / -1;
+  justify-items: start;
+  gap: var(--space-4);
+  padding-block: var(--space-7);
+}
+
+.sheet-empty p {
+  margin: 0;
+}
+
+/* The stage */
+
+.stage {
+  grid-area: 1 / 2 / -1;
+  min-width: 0;
+  padding-left: var(--space-6);
+  border-left: var(--bar) solid var(--color-border-strong);
+}
+
+/* The link comes up beside the name when there is room for both. */
+.stage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  margin-left: calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6);
+  border-bottom: var(--rule-frame);
+}
+
+.stage-header p {
+  max-width: 44rem;
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.stage-header .doc-link {
+  font-weight: var(--weight-strong);
+}
+
+/* The usual highlighter stroke would run behind white text here. */
+@media (hover: hover) {
+  .stage-header .doc-link:hover {
+    color: var(--color-text);
+    background: var(--color-hover);
+  }
+}
+
+.stage-pace {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* The specimen above has an edge of its own, or none on purpose. */
+.stage .doc-controls {
+  margin-block: 0 var(--space-4);
+  padding-block: var(--space-4);
+  border-top: 0;
+}
+
+/* Lets a label wrap when its text is enlarged. */
+.stage .doc-button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Specimens. All get the same height, so that the controls stay put from one to the next. What they
+   do with it is up to them. */
+
+.specimen {
+  --height-specimen: 22rem;
+
+  position: relative;
+  min-height: var(--height-specimen);
+  margin-top: var(--space-5);
+}
+
+.specimen.doc-stage {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+/* All but the one that comes with the page. Container units there would make browsers lay the page
+   out before its fonts are ready, and then again. That cost a slow phone 0.4 s. */
+.specimen:not(.sentence) {
+  container-type: inline-size;
+}
+
+/* Text Reveal: it clips words to their boxes, so the pattern's spacing and leading have to stay. */
+.sentence .doc-display {
+  max-width: none;
+  font-size: clamp(2.75rem, 5.6vw, 4.5rem);
+}
+
+.specimen-line {
+  max-width: 13em;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 7.6cqi, 3.5rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+  text-wrap: balance;
+}
+
+/* Scroll Reveal: the ruled ground travels with the content, the line where a reveal starts does not. */
+
+.reveal-pane {
+  position: relative;
+  height: var(--height-specimen);
+  overflow-y: auto;
+  padding: var(--space-6) calc(2 * var(--grid-pitch)) calc(var(--height-specimen) * 0.35);
+  border: var(--rule-frame);
+  background:
+    linear-gradient(var(--color-guide-line) 1px, transparent 1px) local,
+    linear-gradient(90deg, var(--color-guide-line) 1px, transparent 1px) local,
+    var(--color-surface-secondary);
+  background-size: var(--grid-pitch) var(--grid-pitch);
+}
+
+.reveal-pane > * + * {
+  margin-top: calc(var(--height-specimen) * 0.8);
+}
+
+.reveal-mark {
+  position: absolute;
+  inset: 70% 0 auto;
+  padding: var(--space-1) var(--space-3);
+  border-top: 2px solid var(--color-guide);
+  color: var(--color-guide-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--leading-control);
+  text-align: right;
+  pointer-events: none;
+}
+
+/* Number Ticker: seven fixed columns, so ones stay under ones. Yellow fills the places that only
+   one of the two numbers has, and lights as the count reaches them. */
+
+.count {
+  display: grid;
+  align-content: center;
+  gap: var(--space-5);
+}
+
+.count-value {
+  justify-self: end;
+  background: linear-gradient(var(--color-highlight) 0 0) 0 0.137em /
+    calc(100% - var(--kept) * 0.6em) 0.778em no-repeat;
+  font-family: var(--font-mono);
+  font-size: calc(100cqi / 4.21);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-label);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.count .doc-lead {
+  max-width: none;
+  padding-top: var(--space-3);
+  border-top: var(--rule-frame);
+  text-align: right;
+}
+
+/* Animated Tabs: the component's own indicator is the marker. It writes its place inline, and these
+   rules make it as deep as the tab and the rule together. */
+
+.days {
+  --tab: 3.5rem;
+
+  display: grid;
+  min-height: var(--height-specimen);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.days [role="tablist"] {
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--bar);
+}
+
+.days [role="tab"] {
+  min-height: var(--tab);
+  max-width: 100%;
+  padding: 0 clamp(0.5rem, 2.6cqi, 1.25rem);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 4.4cqi, 2rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .days [aria-selected="false"]:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.days [role="tab"]:active {
+  background: var(--color-active);
+}
+
+.days [data-easecraft-tabs-indicator] {
+  top: 0;
+  left: 0;
+  z-index: -1;
+  height: calc(var(--tab) + var(--bar)) !important;
+  margin-top: calc(2px - var(--tab));
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  color: var(--color-highlight);
+  transition-property: none;
+}
+
+.days [data-easecraft-tabs-panels] {
+  min-width: 0;
+  overflow-x: clip;
+  border-inline: 1px solid var(--color-guide);
+  border-top: var(--bar) solid var(--color-border-strong);
+}
+
+.days [role="tabpanel"] {
+  height: 100%;
+  padding: var(--space-6) clamp(0.5rem, 2.6cqi, 1.25rem);
+}
+
+/* Motion Dialog: focus is what moves, so the words follow it. */
+
+.handover {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-5);
+}
+
+.handover-overlay {
+  --easecraft-dialog-overlay: rgb(23 23 21 / 58%);
+}
+
+.handover-dialog {
+  --easecraft-dialog-background: var(--color-surface-raised);
+  --easecraft-dialog-foreground: var(--color-text);
+  --easecraft-dialog-padding: var(--space-6);
+  --easecraft-dialog-radius: 0;
+
+  position: relative;
+  border: var(--rule-frame);
+  box-shadow: var(--elevation-overlay);
+}
+
+.handover-dialog [data-easecraft-dialog-title] {
+  margin-right: var(--space-7);
+  font-size: var(--text-section);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+.handover-dialog [data-easecraft-dialog-description] {
+  margin-block: var(--space-4) var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+.handover-close,
+.notice-close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  width: var(--height-control);
+  gap: 0;
+  padding: 0;
+  font-size: 0;
+}
+
+.handover-close::before,
+.notice-close::before {
+  font-size: 1.25rem;
+  content: "\00d7";
+}
+
+/* Animated Accordion */
+
+.questions {
+  border-top: var(--rule-frame);
+}
+
+.questions h4 {
+  margin: 0;
+}
+
+.questions [data-easecraft-accordion-trigger] {
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 4.4cqi, 2rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .questions [data-easecraft-accordion-trigger]:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.questions [data-easecraft-accordion-indicator]::before {
+  color: var(--color-accent);
+  content: "+";
+}
+
+.questions [data-state="open"] > [data-easecraft-accordion-indicator]::before {
+  content: "\2212";
+}
+
+.questions [data-easecraft-accordion-item] {
+  border-bottom: var(--rule-frame);
+}
+
+.questions-body {
+  max-width: var(--width-reading);
+  padding-bottom: var(--space-5);
+}
+
+.questions-body p {
+  margin: 0;
+}
+
+/* Staggered List: the places are ruled lines that stay still while names travel between them. */
+
+.places {
+  --place: calc(var(--height-specimen) / 5);
+
+  min-height: var(--height-specimen);
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(
+      transparent calc(100% - 1px),
+      var(--color-border-strong) calc(100% - 1px)
+    )
+    0 0 / 100% var(--place);
+  list-style-type: "";
+}
+
+.places > li {
+  display: flex;
+  height: var(--place);
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 7.6cqi, 3.5rem);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  transition-property: none;
+}
+
+.places .doc-button {
+  width: var(--height-control);
+  padding: 0;
+  border-color: transparent;
+  color: var(--color-accent);
+  background: none;
+}
+
+/* Filter Grid: a year planner. The cells are guides that stay, the months are what moves. */
+
+.months {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.months-grid {
+  --cell: 4.5rem;
+
+  width: 100%;
+  min-height: calc(3 * var(--cell));
+  grid-template-columns: repeat(auto-fill, minmax(max(4rem, 25%), 1fr));
+  align-content: start;
+  background:
+    linear-gradient(var(--color-guide) 1px, transparent 1px) 0 0 / 100% var(--cell),
+    linear-gradient(90deg, var(--color-guide) 1px, transparent 1px) 0 0 / 25% 100%;
+}
+
+/* A pixel larger than its cell, so that neighbors share an edge. */
+.months-grid > li {
+  display: flex;
+  height: calc(var(--cell) + 1px);
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 0 -1px -1px 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--rule-frame);
+  background: var(--color-surface);
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 4.4cqi, 2rem);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-heading);
+  transition-property: none;
+}
+
+.months-grid small {
+  align-self: end;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+/* Toast Stack */
+
+.notices {
+  display: grid;
+  align-content: end;
+  padding: var(--space-5);
+  border: var(--rule-frame);
+  background: var(--color-surface);
+}
+
+/* Clear of the corner where notices turn up. */
+.notices .specimen-line {
+  max-width: 6em;
+}
+
+.notice {
+  --easecraft-toast-background: var(--color-surface-raised);
+  --easecraft-toast-border: var(--color-border-strong);
+  --easecraft-toast-foreground: var(--color-text);
+  --easecraft-toast-radius: 0;
+  --easecraft-toast-shadow: var(--elevation-raised);
+
+  position: relative;
+  padding-right: var(--space-7) !important;
+}
+
+.notice [data-easecraft-toast-title] {
+  font-weight: var(--weight-strong);
+}
+
+.notice [data-easecraft-toast-description] {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting);
+}
+
+.docs-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style-type: "";
+}
+
+/* One column. A stage opens under its own row, whose name already says what it is. */
+
+@media (max-width: 1040px) {
+  .sheet {
+    display: block;
+    overflow-anchor: none;
+  }
+
+  .sheet-group,
+  .sheet-group > ul,
+  .sheet-group > ul > li {
+    display: block;
+  }
+
+  .sheet-tools {
+    padding-right: 0;
+  }
+
+  /* Right under the header, with no gap to show half of the line above. */
+  .sheet-row {
+    scroll-margin-top: -1rem;
+  }
+
+  /* As wide inside as the others, so opening or closing one never wraps its words anew. */
+  .sheet-row[aria-current] {
+    margin-right: 0;
+    padding-right: var(--space-3);
+  }
+
+  .sentence .doc-display {
+    font-size: min(var(--text-display), 4.5rem);
+  }
+
+  .stage {
+    padding: 0 0 var(--space-6);
+    border-left: 0;
+    border-bottom: var(--rule-row);
+  }
+
+  .stage-header {
+    margin-left: 0;
+    padding: var(--space-3);
+  }
+
+  .stage-header h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stage-header .doc-link {
+    order: 1;
+  }
+}
+
+/* The caps in vw only matter to enlarged text. They keep the longest word on one line. */
+@media (max-width: 700px) {
+  .explorer .doc-title {
+    font-size: min(2.5rem, 20vw);
+  }
+
+  .sentence .doc-display {
+    font-size: min(var(--text-display), 15vw);
+  }
+
+  .reveal-pane {
+    padding-inline: calc(var(--grid-pitch) / 2);
+  }
+
+  /* Room for three notices above the words. */
+  .notices {
+    --height-specimen: 30rem;
+  }
+
+  .notices .specimen-line {
+    max-width: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .sheet-tools .doc-segmented button {
+    padding-inline: var(--space-1);
+  }
+}

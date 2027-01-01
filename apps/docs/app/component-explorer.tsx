@@ -1,432 +1,267 @@
 "use client";
 
+import { isComponentSlug, type ComponentSlug } from "easecraft-registry";
 import {
-  AnimatedAccordion,
-  AnimatedTabs,
-  FilterGrid,
-  MotionDialog,
-  MotionProvider,
-  NumberTicker,
-  ScrollReveal,
-  StaggeredList,
-  TextReveal,
-  ToastStack,
-  type FilterGridFilter,
-  type ToastStackItem,
-} from "easecraft";
-import {
-  componentCategories,
-  componentSlugs,
-  listComponents,
-  type ComponentSlug,
-  type ComponentStatus,
-} from "easecraft-registry";
-import { useDeferredValue, useState } from "react";
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 
+import { catalog, changes, findComponents, type ChangeFilter } from "./explorer/catalog";
+import "./explorer/explorer.css";
+import { Stage, type Pace } from "./explorer/stage";
 import { SiteHeader } from "./site-header";
 
-const categories = ["All", ...componentCategories] as const;
-const componentDemos = listComponents();
+const filters: readonly { readonly id: ChangeFilter; readonly label: string }[] = [
+  { id: "all", label: "All" },
+  ...changes,
+];
 
-type Category = (typeof categories)[number];
-
-const listPreviewItems = [
-  { id: "one", width: "100%" },
-  { id: "two", width: "82%" },
-  { id: "three", width: "92%" },
-] as const;
-
-function getListPreviewKey(item: (typeof listPreviewItems)[number]) {
-  return item.id;
+function subscribeToHash(notify: () => void) {
+  window.addEventListener("hashchange", notify);
+  return () => {
+    window.removeEventListener("hashchange", notify);
+  };
 }
 
-const tabsPreviewItems = [
-  { id: "enter", label: "Enter", panel: "Ready" },
-  { id: "move", label: "Move", panel: "Active" },
-  { id: "exit", label: "Exit", panel: "Complete" },
-] as const;
+/** What the plain address opens. */
+const firstComponent: ComponentSlug = "text-reveal";
 
-function getTabsPreviewLabel(item: (typeof tabsPreviewItems)[number]) {
-  return item.label;
-}
+const readHash = () => window.location.hash.slice(1);
+const readServerHash = () => "";
 
-function getTabsPreviewValue(item: (typeof tabsPreviewItems)[number]) {
-  return item.id;
-}
-
-const accordionPreviewItems = [
-  { id: "height", label: "Measured height", panel: "Content sets the endpoint." },
-  { id: "access", label: "Keyboard ready", panel: "Focus follows the APG pattern." },
-] as const;
-
-function getAccordionPreviewLabel(item: (typeof accordionPreviewItems)[number]) {
-  return item.label;
-}
-
-function getAccordionPreviewValue(item: (typeof accordionPreviewItems)[number]) {
-  return item.id;
-}
-
-const filterPreviewItems = [
-  { category: "core", id: "motion", label: "Motion" },
-  { category: "component", id: "tabs", label: "Tabs" },
-  { category: "component", id: "dialog", label: "Dialog" },
-  { category: "core", id: "presence", label: "Presence" },
-] as const;
-
-type FilterPreviewItem = (typeof filterPreviewItems)[number];
-type FilterPreviewValue = "all" | FilterPreviewItem["category"];
-
-const filterPreviewFilters = [
-  { label: "All", matches: () => true, value: "all" },
-  { label: "Core", matches: (item) => item.category === "core", value: "core" },
-  {
-    label: "UI",
-    matches: (item) => item.category === "component",
-    value: "component",
-  },
-] satisfies readonly FilterGridFilter<FilterPreviewItem, FilterPreviewValue>[];
-
-interface PreviewProps {
-  kind: ComponentSlug;
-  reducedMotion: boolean;
-}
-
-function getStatusLabel(status: ComponentStatus) {
-  return status === "implemented" ? "Implemented" : "Planned";
-}
-
-const toastPreviewViewportStyle = {
-  inset: "auto",
-  maxWidth: "none",
-  position: "relative",
-  width: "100%",
-} as const;
-
-function ToastPreview({ reducedMotion }: { reducedMotion: boolean }) {
-  const [items, setItems] = useState<ToastStackItem<number>[]>([]);
-
+/** Up to this width a stage opens under its own row, not beside the index. */
+function isStacked() {
   return (
-    <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-      <div className="toast-preview">
-        <button
-          className="toast-preview-trigger"
-          type="button"
-          onClick={() => {
-            setItems([
-              {
-                description: "Accessible and motion-aware.",
-                duration: Infinity,
-                id: 1,
-                title: "Preview ready",
-              },
-            ]);
-          }}
-        >
-          Show notification
-        </button>
-        <ToastStack
-          closeClassName="toast-preview-close"
-          contentClassName="toast-preview-content"
-          items={items}
-          limit={1}
-          onDismiss={(id) => {
-            setItems((current) => current.filter((item) => item.id !== id));
-          }}
-          viewportClassName="toast-preview-viewport"
-          viewportStyle={toastPreviewViewportStyle}
-        />
-      </div>
-    </MotionProvider>
+    typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1040px)").matches
   );
 }
 
-function Preview({ kind, reducedMotion }: PreviewProps) {
-  switch (kind) {
-    case "text-reveal":
-      return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-          <TextReveal as="p" className="preview-copy" duration="slow" stagger="tight">
-            Motion with purpose.
-          </TextReveal>
-        </MotionProvider>
-      );
-    case "number-ticker":
-      return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-          <NumberTicker
-            className="number-preview"
-            duration="slow"
-            from={9000}
-            prefix="+"
-            value={12480}
-          />
-        </MotionProvider>
-      );
-    case "staggered-list":
-      return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-          <StaggeredList
-            aria-hidden="true"
-            className="list-preview"
-            duration="slow"
-            getKey={getListPreviewKey}
-            interval="tight"
-            items={listPreviewItems}
-            maxDelay="fast"
-          >
-            {(item) => <span style={{ width: item.width }} />}
-          </StaggeredList>
-        </MotionProvider>
-      );
-    case "animated-tabs":
-      return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-          <AnimatedTabs
-            aria-label="Animated Tabs preview"
-            className="tabs-preview"
-            defaultValue="move"
-            duration="slow"
-            getLabel={getTabsPreviewLabel}
-            getValue={getTabsPreviewValue}
-            items={tabsPreviewItems}
-          >
-            {(item) => item.panel}
-          </AnimatedTabs>
-        </MotionProvider>
-      );
-    case "motion-dialog":
-      return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-          <MotionDialog
-            closeClassName="dialog-preview-close"
-            contentClassName="dialog-preview-content"
-            description="A focus-safe modal rendered from the component explorer."
-            overlayClassName="dialog-preview-overlay"
-            title="Review release"
-            trigger={
-              <button className="dialog-preview-trigger" type="button">
-                <span>Review release</span>
-                <small>Open dialog</small>
-              </button>
-            }
-          >
-            <p>Keyboard focus remains inside until the exit motion completes.</p>
-            <button type="button">Continue review</button>
-          </MotionDialog>
-        </MotionProvider>
-      );
-    case "toast-stack":
-      return <ToastPreview reducedMotion={reducedMotion} />;
-    case "filter-grid":
-      return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-          <FilterGrid
-            className="filter-preview"
-            controlClassName="filter-preview-control"
-            controlsClassName="filter-preview-controls"
-            controlsLabel="Filter Grid preview"
-            filters={filterPreviewFilters}
-            getKey={(item) => item.id}
-            gridClassName="filter-preview-grid"
-            items={filterPreviewItems}
-            resultClassName="filter-preview-results"
-          >
-            {(item) => <span>{item.label}</span>}
-          </FilterGrid>
-        </MotionProvider>
-      );
-    case "scroll-reveal":
-      return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-          <ScrollReveal className="scroll-preview" duration="slow" threshold={0.1}>
-            <span>Viewport observed</span>
-            <i aria-hidden="true" />
-          </ScrollReveal>
-        </MotionProvider>
-      );
-    case "animated-accordion":
-      return (
-        <MotionProvider reducedMotion={reducedMotion ? "always" : "system"}>
-          <AnimatedAccordion
-            aria-label="Animated Accordion preview"
-            bodyClassName="accordion-preview-body"
-            className="accordion-preview"
-            contentClassName="accordion-preview-content"
-            defaultValue="height"
-            duration="fast"
-            getLabel={getAccordionPreviewLabel}
-            getValue={getAccordionPreviewValue}
-            headerClassName="accordion-preview-header"
-            itemClassName="accordion-preview-item"
-            items={accordionPreviewItems}
-            triggerClassName="accordion-preview-trigger"
-          >
-            {(item) => item.panel}
-          </AnimatedAccordion>
-        </MotionProvider>
-      );
-  }
-}
-
 export function ComponentExplorer() {
-  const [activeCategory, setActiveCategory] = useState<Category>("All");
+  // The URL names the open component, so shared links, Back and Forward work. Any other fragment,
+  // such as #motion-policy, leaves the open one as it is.
+  const hash = useSyncExternalStore(subscribeToHash, readHash, readServerHash);
+  const [followedHash, setFollowedHash] = useState("");
+  const [selected, setSelected] = useState<ComponentSlug>(firstComponent);
   const [query, setQuery] = useState("");
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [replayKey, setReplayKey] = useState(0);
-  const deferredQuery = useDeferredValue(query.trim().toLowerCase());
+  const [change, setChange] = useState<ChangeFilter>("all");
+  const [pace, setPace] = useState<Pace>({ reducedMotion: false, slowMotion: false });
+  const openRow = useRef<HTMLAnchorElement>(null);
+  const pressedAt = useRef<number>(undefined);
 
-  const visibleDemos = componentDemos.filter((demo) => {
-    const matchesCategory = activeCategory === "All" || demo.category === activeCategory;
-    const matchesQuery =
-      deferredQuery.length === 0 ||
-      demo.name.toLowerCase().includes(deferredQuery) ||
-      demo.description.toLowerCase().includes(deferredQuery);
+  const matches = findComponents(query, change);
 
-    return matchesCategory && matchesQuery;
-  });
+  if (hash !== followedHash) {
+    const next = hash === "" ? firstComponent : hash;
+    setFollowedHash(hash);
+    if (isComponentSlug(next)) {
+      setSelected(next);
+      if (!matches.some(({ slug }) => slug === next)) {
+        setQuery("");
+        setChange("all");
+      }
+    }
+  }
+
+  const filter = (nextQuery: string, nextChange: ChangeFilter) => {
+    const next = findComponents(nextQuery, nextChange);
+    const [first] = next;
+    setQuery(nextQuery);
+    setChange(nextChange);
+    pressedAt.current = undefined;
+
+    // Keep the open component while it still matches. Otherwise open the first that does.
+    if (first && !next.some(({ slug }) => slug === selected)) {
+      setSelected(first.slug);
+      window.history.replaceState(null, "", `#${first.slug}`);
+    }
+  };
+
+  useLayoutEffect(() => {
+    const row = openRow.current;
+    const top = pressedAt.current;
+    pressedAt.current = undefined;
+
+    if (row && top !== undefined && isStacked()) {
+      // A stage further up has just closed. Hold the pressed row still, then bring it to the top.
+      window.scrollBy({ behavior: "instant", top: row.getBoundingClientRect().top - top });
+      row.scrollIntoView({ block: "start" });
+    }
+  }, [selected]);
+
+  useEffect(() => {
+    if (!isComponentSlug(readHash()) || !isStacked()) {
+      return undefined;
+    }
+
+    // A shared link can open a row below the fold.
+    const frame = requestAnimationFrame(() => {
+      openRow.current?.scrollIntoView({ block: "start" });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const groups = changes
+    .map(({ heading, id }) => ({
+      components: matches.filter((component) => component.change === id),
+      heading,
+      id,
+    }))
+    .filter(({ components }) => components.length > 0);
+  const openComponent = matches.find(({ slug }) => slug === selected);
 
   return (
-    <div className="site-shell" data-reduced-motion={reducedMotion}>
+    <div className="site-shell doc-page explorer">
       <SiteHeader page="components" />
 
-      <main>
-        <section className="explorer-heading" id="components" aria-labelledby="page-title">
-          <div>
-            <p className="eyebrow">
-              Registry / {componentSlugs.length.toString().padStart(2, "0")} previews
-            </p>
-            <h1 id="page-title">Component explorer</h1>
-          </div>
-          <p className="heading-note">Accessible motion primitives, inspected in place.</p>
+      <main className="doc-main">
+        <section aria-labelledby="page-title" className="doc-header" id="components">
+          <h1 className="doc-title" id="page-title">
+            Motion that shows what changed
+          </h1>
+          <p className="doc-lead">
+            React components, grouped by the change they explain. Pick one and try it.
+          </p>
         </section>
 
-        <section className="explorer-toolbar" aria-label="Component filters">
-          <div className="category-control" aria-label="Filter by category">
-            {categories.map((category) => (
-              <button
-                key={category}
-                type="button"
-                aria-pressed={activeCategory === category}
-                onClick={() => {
-                  setActiveCategory(category);
-                }}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
-          <div className="toolbar-actions">
-            <label className="search-field">
+        <section
+          aria-label="Component explorer"
+          className="sheet"
+          style={{ "--rows": 1 + groups.length + matches.length } as CSSProperties}
+        >
+          <div className="sheet-tools">
+            <label>
               <span className="visually-hidden">Search components</span>
               <input
+                className="sheet-search"
+                placeholder="Search by name or purpose"
                 type="search"
                 value={query}
-                placeholder="Search components"
                 onChange={(event) => {
-                  setQuery(event.currentTarget.value);
+                  filter(event.currentTarget.value, change);
                 }}
               />
             </label>
-            <label className="motion-switch">
-              <input
-                type="checkbox"
-                checked={reducedMotion}
-                onChange={(event) => {
-                  setReducedMotion(event.currentTarget.checked);
-                }}
-              />
-              <span aria-hidden="true" />
-              Reduce motion
-            </label>
-            <button
-              className="replay-button"
-              type="button"
-              onClick={() => {
-                setReplayKey((key) => key + 1);
-              }}
-            >
-              Replay all
-            </button>
+            <div aria-label="Filter by what happens" className="doc-segmented" role="group">
+              {filters.map(({ id, label }) => (
+                <button
+                  aria-pressed={id === change}
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    filter(query, id);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="visually-hidden" role="status">
+              {matches.length < catalog.length &&
+                `${matches.length.toString()} of ${catalog.length.toString()} components match. `}
+              {openComponent && `${openComponent.name} is open.`}
+            </p>
           </div>
+
+          {groups.map(({ components, heading, id }) => (
+            <section aria-labelledby={`${id}-title`} className="sheet-group" key={id}>
+              <h2 id={`${id}-title`}>{heading}</h2>
+              <ul>
+                {components.map((component) => {
+                  const isOpen = component === openComponent;
+
+                  return (
+                    <li key={component.slug}>
+                      <a
+                        aria-current={isOpen ? "true" : undefined}
+                        className="sheet-row"
+                        href={`#${component.slug}`}
+                        ref={isOpen ? openRow : undefined}
+                        onClick={(event) => {
+                          pressedAt.current = isOpen
+                            ? undefined
+                            : event.currentTarget.getBoundingClientRect().top;
+                        }}
+                      >
+                        <strong>{component.name}</strong> <span>{component.does}</span>
+                      </a>
+                      {isOpen && <Stage component={component} pace={pace} onPaceChange={setPace} />}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+
+          {matches.length === 0 && (
+            <div className="sheet-empty">
+              <p className="doc-section-title">Nothing here matches “{query.trim()}”.</p>
+              <p>Search for a name, or for what should happen: “opens”, “list”, “number”.</p>
+              <button
+                className="doc-button doc-button-primary"
+                type="button"
+                onClick={() => {
+                  filter("", "all");
+                }}
+              >
+                Show every component
+              </button>
+            </div>
+          )}
         </section>
 
-        <div className="results-line" aria-live="polite">
-          <span>{visibleDemos.length.toString().padStart(2, "0")} results</span>
-          <span>React / Anime.js</span>
-        </div>
-
-        {visibleDemos.length > 0 ? (
-          <section className="component-grid" aria-label="Component previews">
-            {visibleDemos.map((demo, index) => {
-              const statusLabel = getStatusLabel(demo.status);
-
-              return (
-                <article className="component-card" key={demo.slug}>
-                  <div className="card-meta">
-                    <span>{(index + 1).toString().padStart(2, "0")}</span>
-                    <span>{demo.category}</span>
-                    <span data-status={statusLabel}>{statusLabel}</span>
-                  </div>
-                  <div className="preview-frame">
-                    <div className="preview-content" key={`${demo.slug}-${replayKey.toString()}`}>
-                      <Preview kind={demo.slug} reducedMotion={reducedMotion} />
-                    </div>
-                  </div>
-                  <div className="card-copy">
-                    <div>
-                      <h2>
-                        {demo.status === "implemented" ? (
-                          <a className="component-title-link" href={demo.docsPath}>
-                            {demo.name}
-                          </a>
-                        ) : (
-                          demo.name
-                        )}
-                      </h2>
-                      <p>{demo.description}</p>
-                    </div>
-                    <span className="component-slug">/{demo.slug}</span>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-        ) : (
-          <div className="empty-state" role="status">
-            <span>00</span>
-            <p>No components match this view.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveCategory("All");
-                setQuery("");
-              }}
-            >
-              Clear filters
-            </button>
-          </div>
-        )}
-
-        <section className="motion-policy" id="motion-policy" aria-labelledby="policy-title">
-          <div>
-            <p className="eyebrow">System contract</p>
-            <h2 id="policy-title">Motion policy</h2>
-          </div>
-          <dl>
+        <section aria-labelledby="policy-title" className="doc-section" id="motion-policy">
+          <h2 className="doc-section-title" id="policy-title">
+            Motion policy
+          </h2>
+          <dl className="doc-notes">
             <div>
-              <dt>Entry</dt>
-              <dd>Explain new state</dd>
+              <dt>Arriving explains what is new</dt>
+              <dd>
+                Whatever appears travels a short way into place, so it is clear where to look.
+              </dd>
             </div>
             <div>
-              <dt>Exit</dt>
-              <dd>Complete before removal</dd>
+              <dt>Leaving finishes first</dt>
+              <dd>
+                What leaves stays on screen until its exit is over. If it had focus, focus moves on
+                to something that stays.
+              </dd>
             </div>
             <div>
-              <dt>Reduction</dt>
-              <dd>Preserve meaning</dd>
+              <dt>Changing your mind is fine</dt>
+              <dd>
+                Press again halfway. Motion follows the latest state, and nothing is left behind.
+              </dd>
+            </div>
+            <div>
+              <dt>Less motion keeps the meaning</dt>
+              <dd>
+                When the system asks for less motion, every change happens at once. Try it with the
+                Reduce motion switch.
+              </dd>
             </div>
           </dl>
+        </section>
+
+        <section aria-labelledby="documentation-title" className="doc-section">
+          <h2 className="doc-section-title" id="documentation-title">
+            Straight to the docs
+          </h2>
+          <ul className="docs-index">
+            {catalog.map(({ docsPath, name, slug }) => (
+              <li key={slug}>
+                <a className="doc-link" href={docsPath}>
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
     </div>

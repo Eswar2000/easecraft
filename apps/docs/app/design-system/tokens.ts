@@ -72,7 +72,7 @@ export const contrastPairs = [
   },
   {
     foreground: "--color-text-secondary",
-    backgrounds: ["--color-page", "--color-surface"],
+    backgrounds: ["--color-page", "--color-surface", "--color-hover-quiet", "--color-highlight"],
     minimum: 4.5,
   },
   {
@@ -107,7 +107,7 @@ export const contrastPairs = [
   },
   {
     foreground: "--color-guide-text",
-    backgrounds: ["--color-page", "--color-surface"],
+    backgrounds: ["--color-page", "--color-surface", "--color-surface-secondary"],
     minimum: 4.5,
   },
   { foreground: "--color-success", backgrounds: ["--color-page", "--color-surface"], minimum: 4.5 },

@@ -116,7 +116,6 @@
   --width-reading: 40rem;
   --height-header: 4.125rem;
   --height-stage: clamp(20rem, 40vw, 30rem);
-  --height-card-stage: 13.75rem;
   --height-control: 2.5rem;
   --grid-pitch: 2rem;
 

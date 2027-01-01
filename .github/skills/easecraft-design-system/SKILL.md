@@ -44,7 +44,7 @@ The docs look like a motion timing sheet: ink on paper, square, ruled and typogr
 
 ## Migrating a page
 
-[Text Reveal](../../../apps/docs/app/components/text-reveal/page.tsx) is the pilot. [Number Ticker](../../../apps/docs/app/components/number-ticker/page.tsx), [Staggered List](../../../apps/docs/app/components/staggered-list/page.tsx) and [Animated Tabs](../../../apps/docs/app/components/animated-tabs/page.tsx) followed. For the next page:
+[Text Reveal](../../../apps/docs/app/components/text-reveal/page.tsx) is the pilot. [Number Ticker](../../../apps/docs/app/components/number-ticker/page.tsx), [Staggered List](../../../apps/docs/app/components/staggered-list/page.tsx), [Animated Tabs](../../../apps/docs/app/components/animated-tabs/page.tsx) and the [component explorer](../../../apps/docs/app/component-explorer.tsx) followed. For the next page:
 
 1. Add `.doc-page` to the root. The site header and delivery panel switch over with it.
 2. Swap page and demo markup to `.doc-*` classes. Keep content, ids, semantics and accessible names.
