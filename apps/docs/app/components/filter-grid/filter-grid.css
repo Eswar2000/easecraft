@@ -1,0 +1,336 @@
+/*
+ * The Filter Grid specimen: the alphabet on a layout sheet, filtered by the shape of its letters. The
+ * places stay where they are while the letters move between them. The rest of the page comes from
+ * design-system/patterns.css.
+ */
+
+.alphabet {
+  container-type: inline-size;
+  margin-bottom: var(--space-section);
+}
+
+.alphabet .doc-segmented button {
+  text-transform: none;
+}
+
+/* There is room for all 26 letters at all times, so nothing below the sheet ever moves. */
+.alphabet-sheet {
+  --columns: repeat(9, minmax(0, 1fr));
+  --cell: calc(100cqi / 9);
+
+  display: grid;
+  grid-template: auto calc(3 * var(--cell)) / minmax(0, 1fr);
+  border-block: var(--rule-section);
+}
+
+/* The sheet lays out the parts of the component itself. */
+.alphabet-parts {
+  display: contents;
+}
+
+.alphabet-places,
+.alphabet-letters,
+.alphabet-none,
+.alphabet-count,
+.alphabet-sheet::after {
+  grid-area: 2 / 1;
+}
+
+/* Borders, because browsers keep those on whole pixels. The topmost line lies next to the key's. */
+.alphabet-places {
+  display: grid;
+  overflow: hidden;
+  grid-template-columns: var(--columns);
+  grid-auto-rows: var(--cell);
+  clip-path: inset(1px 0 0);
+  opacity: 0.45;
+}
+
+.alphabet-places > span {
+  border: solid var(--color-guide);
+  border-width: 1px 0 0 1px;
+}
+
+/* Closes the sheet on the right. A border on the places would make them narrower than the letters. */
+.alphabet-sheet::after {
+  z-index: 2;
+  justify-self: end;
+  border-right: 1px solid var(--color-guide);
+  content: "";
+  opacity: 0.45;
+}
+
+/* The filters are the key to the signs. */
+
+.alphabet-key {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: var(--columns);
+  border-bottom: var(--rule-frame);
+}
+
+.alphabet-key button {
+  display: flex;
+  min-height: 3.5rem;
+  grid-column: span 2;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  color: var(--color-text);
+  background: none;
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-control);
+  text-align: left;
+}
+
+.alphabet-key button:first-child {
+  grid-column: span 1;
+}
+
+@media (hover: hover) {
+  .alphabet-key button:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.alphabet-key button:active {
+  color: var(--color-text);
+  background: var(--color-active);
+}
+
+.alphabet-key button[aria-pressed="true"] {
+  color: var(--color-text-inverse);
+  background: var(--color-selected);
+}
+
+.alphabet-sign {
+  display: grid;
+  width: 1.125rem;
+  flex: none;
+  place-items: center;
+}
+
+.alphabet-sign::before {
+  box-sizing: border-box;
+  content: "";
+}
+
+/* The letters */
+
+.alphabet-letters {
+  z-index: 2;
+  grid-template-columns: var(--columns);
+  grid-auto-rows: var(--cell);
+  align-content: start;
+  font-family: var(--font-display);
+  font-size: calc(0.94 * var(--cell));
+  font-weight: var(--weight-display);
+  line-height: 1;
+}
+
+.alphabet-letters > li {
+  display: grid;
+  place-items: center;
+  margin: 1px 0 0 1px;
+}
+
+/* On paper, so that the empty message below shows only where a letter has left. */
+.alphabet-letters > li[data-state="exiting"] {
+  z-index: -1;
+  background: var(--color-page);
+}
+
+.alphabet-letter {
+  position: relative;
+}
+
+/* A hole is filled from behind. These are its left and top, then its width and height. */
+.alphabet-letter[data-sign="hole"] {
+  background: linear-gradient(var(--color-highlight) 0 0) var(--hole) no-repeat;
+}
+
+.alphabet-letter[data-letter="A"] {
+  --hole: 0.215em 0.28em / 0.23em 0.33em;
+}
+
+.alphabet-letter[data-letter="B"] {
+  --hole: 0.17em 0.275em / 0.3em 0.45em;
+}
+
+.alphabet-letter[data-letter="D"] {
+  --hole: 0.17em 0.28em / 0.31em 0.44em;
+}
+
+.alphabet-letter:is([data-letter="O"], [data-letter="Q"]) {
+  --hole: 0.17em 0.265em / 0.34em 0.47em;
+}
+
+.alphabet-letter[data-letter="P"] {
+  --hole: 0.17em 0.275em / 0.28em 0.255em;
+}
+
+.alphabet-letter[data-letter="R"] {
+  --hole: 0.17em 0.275em / 0.28em 0.225em;
+}
+
+.alphabet-sign[data-sign="hole"]::before {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 0.25rem solid;
+  border-radius: var(--radius-round);
+  background: var(--color-highlight);
+}
+
+/* Both halves of the letter mirror each other at this line. */
+.alphabet-letter[data-sign="mirror"]::after {
+  position: absolute;
+  inset: 0.04em auto 0.05em 50%;
+  border-left: 0.03em solid var(--color-guide);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.alphabet-sign[data-sign="mirror"]::before {
+  height: 1.375rem;
+  border-left: 0.1875rem solid var(--color-guide);
+}
+
+/* Half a turn around this point, and the letter is the same again. */
+.alphabet-letter[data-sign="turn"]::after {
+  position: absolute;
+  top: 0.494em;
+  left: 50%;
+  border: 0.075em solid var(--color-accent);
+  border-radius: var(--radius-round);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.alphabet-sign[data-sign="turn"]::before {
+  border: 0.3125rem solid var(--color-accent);
+  border-radius: var(--radius-round);
+}
+
+/* No letter needs this one. */
+.alphabet-sign[data-sign="accent"]::before {
+  height: 0.75rem;
+  margin-bottom: 0.375rem;
+  border-left: 0.3125rem solid;
+  transform: skewX(-30deg);
+}
+
+/* Lies under the letters, so it shows as they leave. */
+.alphabet-none {
+  z-index: 1;
+  padding-left: calc(0.03 * var(--cell));
+  font-family: var(--font-display);
+  font-size: calc(0.9 * var(--cell));
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--cell);
+}
+
+/* In the free place behind the last letter. */
+.alphabet-count {
+  z-index: 1;
+  display: grid;
+  width: calc(var(--cell) - 2px);
+  height: calc(var(--cell) - 1px);
+  place-items: center;
+  place-self: end;
+  margin-right: 1px;
+  background: var(--color-page);
+  font-family: var(--font-mono);
+  font-size: var(--text-supporting);
+  text-align: center;
+}
+
+/* While the page hydrates, the entrance starts before the component has read this setting. */
+@media (prefers-reduced-motion: reduce) {
+  .alphabet-letters > li {
+    opacity: 1 !important;
+  }
+}
+
+/* Six places in a row. */
+@container (max-width: 40rem) {
+  .alphabet-sheet {
+    --columns: repeat(6, minmax(0, 1fr));
+    --cell: calc(100cqi / 6);
+
+    grid-template-rows: auto calc(5 * var(--cell));
+  }
+
+  .alphabet-key button {
+    min-height: var(--height-control);
+    gap: var(--space-2);
+    padding-inline: var(--space-3) var(--space-1);
+    font-size: var(--text-supporting);
+  }
+
+  .alphabet-key button,
+  .alphabet-key button:first-child {
+    grid-column: span 3;
+  }
+
+  /* Beside the fifth filter, in line with the labels. */
+  .alphabet-count {
+    width: 50%;
+    height: var(--height-control);
+    grid-area: 1 / 1;
+    place-items: center start;
+    margin: 0 0 1px;
+    padding-left: calc(var(--space-3) + 1.125rem + var(--space-2));
+  }
+}
+
+/* Only reached when a reader enlarges text on a phone. The labels need the whole line, and the count
+   a line of its own. */
+@container (max-width: 16rem) {
+  .alphabet-key button,
+  .alphabet-key button:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .alphabet-count {
+    width: auto;
+    height: auto;
+    grid-area: 3 / 1;
+    place-self: stretch;
+    padding: var(--space-1) var(--space-3);
+  }
+}
+
+.alphabet-examples {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.alphabet-reference {
+  container-type: inline-size;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.alphabet-reference h3 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+}
+
+/* Types and defaults wrap, so that the purpose keeps room to read. */
+@media (min-width: 701px) {
+  .alphabet-reference .doc-table td:last-child {
+    min-width: 14rem;
+  }
+
+  .alphabet-reference .doc-table td code {
+    white-space: normal;
+  }
+}
