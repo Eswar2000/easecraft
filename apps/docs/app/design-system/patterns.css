@@ -59,8 +59,7 @@
 
 /* Metadata label */
 
-.doc-label,
-.doc-page .release-status {
+.doc-label {
   margin: 0;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
@@ -68,15 +67,6 @@
   font-weight: var(--weight-label);
   line-height: var(--leading-control);
   text-transform: none;
-}
-
-/* A boxed yellow tag would read as a hovered button. */
-.doc-page .release-status {
-  max-width: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  overflow-wrap: anywhere;
 }
 
 /* Section: a heavy rule, a heading in the margin, content in the wide column */

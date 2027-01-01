@@ -124,7 +124,6 @@ it("keeps pattern labels, code and focus visible on every surface of a migrated 
   const panel = value(getComputedStyle(element(".doc-preview")), "background");
   const code = value(getComputedStyle(element(".doc-code")), "background");
   checkLabel(".doc-header .doc-label", page);
-  checkLabel(".release-status", page);
   checkLabel(".doc-table td code", page);
   checkLabel(".composition-dependency-list dd", page);
   checkLabel(".composition-plan-heading .composition-copy-button", page);

@@ -30,58 +30,48 @@ const components = { id: "components", label: "Components", href: "/" };
 const componentIndex = { ...components, href: "/#components" };
 const compositions = { id: "compositions", label: "Compositions", href: "/compositions" };
 const playground = { id: "playground", label: "Playground", href: "/playground" };
-const policy = { id: "motion-policy", label: "Motion policy", href: "/#motion-policy" };
 const github = { id: "github", label: "GitHub", href: "https://github.com/Eswar2000/easecraft" };
 const delivery = { id: "delivery", label: "Delivery", href: "#delivery" };
 const usage = { id: "usage", label: "Usage", href: "#usage" };
 const api = { id: "api", label: "API", href: "#api" };
 const accessibility = { id: "accessibility", label: "Accessibility", href: "#accessibility" };
 
-const destinations = [foundations, components, compositions, playground, policy, github];
+const destinations = [foundations, components, compositions, playground, github];
 const catalog = [components, compositions, playground, github];
 const headers = {
   components: {
     label: "Primary navigation",
-    status: "Foundation preview",
-    links: destinations.map((item) =>
-      item === components || item === policy ? { ...item, href: `#${item.id}` } : item,
-    ),
+    links: [foundations, { ...components, href: "#components" }, compositions, playground, github],
     anchors: [],
   },
   compositions: {
     label: "Primary navigation",
-    status: "Registry preview",
     links: catalog,
     anchors: [],
   },
   playground: {
     label: "Primary navigation",
-    status: "Interactive preview",
     links: catalog,
     anchors: [],
   },
   component: {
     label: "Component navigation",
-    status: "Implemented",
     links: [componentIndex],
     anchors: [delivery, api, accessibility],
   },
   composition: {
     label: "Composition navigation",
-    status: "Implemented",
     links: [components, compositions],
     anchors: [delivery],
   },
   foundations: {
     label: "Foundation navigation",
-    status: "Implemented",
     links: [componentIndex],
     anchors: [usage, api, accessibility],
   },
   // The internal style guide. It is reached by URL, so it has no entry in `destinations`.
   reference: {
     label: "Reference navigation",
-    status: "Internal",
     links: [componentIndex],
     anchors: [
       { id: "color", label: "Color", href: "#color" },
@@ -95,7 +85,7 @@ const headers = {
 };
 
 export function SiteHeader({ page }: { readonly page: keyof typeof headers }) {
-  const { label, status, links, anchors } = headers[page];
+  const { label, links, anchors } = headers[page];
   const desktopStart = useRef<HTMLAnchorElement>(null);
   const menuOpen = useRef(false);
   const pendingHeading = useRef<HTMLElement | null>(null);
@@ -164,7 +154,7 @@ export function SiteHeader({ page }: { readonly page: keyof typeof headers }) {
         <nav aria-label={label}>
           {[...links, ...anchors].map(({ id, label, href }, index) => (
             <a
-              aria-current={page !== "components" && id === page ? "page" : undefined}
+              aria-current={id === page ? "page" : undefined}
               href={href}
               key={id}
               ref={index === 0 ? desktopStart : undefined}
@@ -174,7 +164,6 @@ export function SiteHeader({ page }: { readonly page: keyof typeof headers }) {
           ))}
         </nav>
       )}
-      <span className="release-status">{status}</span>
       {compact !== false && (
         <MobileNavigationPanel
           closeClassName="site-menu-close"

@@ -16,16 +16,6 @@
   justify-content: center;
 }
 
-/* Shows in full or not at all. Beside this many links, enlarged text would leave it a letter wide. */
-.explorer .release-status {
-  --shown: calc((100vw - 22rem) * 999);
-
-  max-width: clamp(0rem, var(--shown), 12rem);
-  max-height: clamp(0rem, var(--shown), 4rem);
-  overflow: clip;
-  overflow-wrap: normal;
-}
-
 .explorer .doc-main {
   padding-top: var(--space-6);
 }
@@ -626,15 +616,6 @@
 .notice [data-easecraft-toast-description] {
   color: var(--color-text-secondary);
   font-size: var(--text-supporting);
-}
-
-.docs-index {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
-  margin: 0;
-  padding: 0;
-  list-style-type: "";
 }
 
 /* One column. A stage opens under its own row, whose name already says what it is. */

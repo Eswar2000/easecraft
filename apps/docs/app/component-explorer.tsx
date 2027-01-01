@@ -248,21 +248,6 @@ export function ComponentExplorer() {
             </div>
           </dl>
         </section>
-
-        <section aria-labelledby="documentation-title" className="doc-section">
-          <h2 className="doc-section-title" id="documentation-title">
-            Straight to the docs
-          </h2>
-          <ul className="docs-index">
-            {catalog.map(({ docsPath, name, slug }) => (
-              <li key={slug}>
-                <a className="doc-link" href={docsPath}>
-                  {name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
       </main>
     </div>
   );
