@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { ToastStackDemo } from "./toast-stack-demo";
@@ -218,10 +219,13 @@ export default function ToastStackPage() {
               Toast Stack
             </h1>
           </div>
-          <p className="doc-lead">
-            Tells people what happened without stopping them. Notifications wait their turn, stay
-            for a while and make room for the next, and their time stops while someone is reading.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              Tells people what happened without stopping them. Notifications wait their turn, stay
+              for a while and make room for the next, and their time stops while someone is reading.
+            </p>
+            <PlaygroundLink component="toast-stack" />
+          </div>
         </section>
 
         <ToastStackDemo />

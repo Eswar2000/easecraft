@@ -9,7 +9,6 @@ const github = "https://github.com/Eswar2000/easecraft";
 const primary = [
   ["Foundations", "/foundations/timeline"],
   ["Components", "#components"],
-  ["Playground", "/playground"],
   ["GitHub", github],
 ] as const;
 
@@ -55,8 +54,8 @@ describe("SiteHeader", () => {
     ["component", "Component navigation", ["/#components", "#delivery", "#api", "#accessibility"]],
     ["foundations", "Foundation navigation", ["/#components", "#usage", "#api", "#accessibility"]],
     ["composition", "Composition navigation", ["/", "/compositions", "#delivery"]],
-    ["compositions", "Primary navigation", ["/", "/compositions", "/playground", github]],
-    ["playground", "Primary navigation", ["/", "/playground", github]],
+    ["compositions", "Primary navigation", ["/", "/compositions", github]],
+    ["playground", "Primary navigation", ["/foundations/timeline", "/#components", github]],
   ] as const)("preserves %s shortcuts at desktop width", (page, name, hrefs) => {
     setViewport(1041);
     const view = render(<SiteHeader page={page} />);
@@ -67,28 +66,29 @@ describe("SiteHeader", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
     ).toEqual(hrefs);
-    if (page === "compositions" || page === "playground") {
+    if (page === "compositions") {
       expect(within(nav).getByRole("link", { current: "page" }).getAttribute("href")).toBe(
-        `/${page}`,
+        "/compositions",
       );
     }
   });
 
+  // The playground opens from a component's page, and compositions are hidden for now.
   it.each(["components", "component", "foundations", "playground", "reference"] as const)(
-    "does not lead to the hidden compositions from the %s header or menu",
+    "leads neither to the playground nor to compositions from the %s header or menu",
     (page) => {
       const resize = setViewport(1041);
       const view = render(<SiteHeader page={page} />);
       const leads = () =>
         view
           .getAllByRole("link")
-          .filter((link) => /composition/iu.test(link.outerHTML))
+          .filter((link) => /composition|playground/iu.test(link.outerHTML))
           .map(({ textContent }) => textContent);
       expect(leads()).toEqual([]);
 
       resize(390);
       fireEvent.click(view.getByRole("button", { name: "Open navigation menu" }));
-      expect(view.getByRole("link", { name: "Playground" })).toBeTruthy();
+      expect(view.getByRole("link", { name: "Foundations" })).toBeTruthy();
       expect(leads()).toEqual([]);
     },
   );
@@ -137,8 +137,8 @@ describe("SiteHeader", () => {
     );
     fireEvent.click(view.getByRole("button", { name: "Open navigation menu" }));
     const nav = view.getByRole("navigation", { name: "Primary navigation" });
-    expect(within(nav).getByRole("link", { name: "Playground" }).getAttribute("href")).toBe(
-      "/playground",
+    expect(within(nav).getByRole("link", { name: "Foundations" }).getAttribute("href")).toBe(
+      "/foundations/timeline",
     );
     expect(within(nav).getByRole("link", { name: "Delivery" }).getAttribute("href")).toBe(
       "#delivery",
@@ -154,7 +154,7 @@ describe("SiteHeader", () => {
 
   it("retains the normal-motion exit and clears an open modal when resizing to desktop", async () => {
     const resize = setViewport(768, false);
-    const view = render(<SiteHeader page="playground" />);
+    const view = render(<SiteHeader page="foundations" />);
     const trigger = view.getByRole("button", { name: "Open navigation menu" });
     fireEvent.click(trigger);
     const dialog = view.getByRole("dialog");
@@ -166,10 +166,10 @@ describe("SiteHeader", () => {
     });
 
     fireEvent.click(trigger);
-    expect(view.getByRole("link", { current: "page" }).textContent).toBe("Playground");
+    expect(view.getByRole("link", { current: "page" }).textContent).toBe("Foundations");
     resize(1041);
     expect(view.queryByRole("dialog")).toBeNull();
-    const desktop = view.getByRole("navigation", { name: "Primary navigation" });
+    const desktop = view.getByRole("navigation", { name: "Foundation navigation" });
     expect(document.activeElement).toBe(within(desktop).getByRole("link", { name: "Components" }));
     expect(document.body.style.pointerEvents).toBe("");
     resize(1024);

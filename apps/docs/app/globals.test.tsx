@@ -9,18 +9,24 @@ import { ComponentExplorer } from "./component-explorer";
 import TextRevealPage from "./components/text-reveal/page";
 import { CompositionExplorer } from "./compositions/composition-explorer";
 import { CompositionPreview } from "./compositions/composition-preview";
-import { parsePlaygroundState, playgroundContrasts } from "./playground/playground-state";
+import {
+  changePlaygroundState,
+  getDefaultPlaygroundState,
+  viewFields,
+} from "./playground/playground-state";
 import { PlaygroundWorkbench } from "./playground/playground-workbench";
 
 const stylesheet = document.createElement("style");
 
 beforeAll(() => {
-  // The same order as layout.tsx, then the explorer's own.
+  // The same order as layout.tsx, then those of single pages.
   stylesheet.textContent = [
     "design-system/tokens.css",
     "globals.css",
     "design-system/patterns.css",
     "explorer/explorer.css",
+    "playground/stages/stages.css",
+    "playground/workbench.css",
   ]
     .map((path) => readFileSync(resolve(import.meta.dirname, path), "utf8"))
     .join("\n");
@@ -154,16 +160,33 @@ it("drops that offset while the menu button has focus, so closing the menu keeps
 });
 
 it.each([
-  [".doc-display", TextRevealPage],
-  [".sentence .doc-display", ComponentExplorer],
-  [".playground-text-preview", PlaygroundWorkbench],
-] as const)("leaves %s room inside the boxes TextReveal clips it to", (selector, Page) => {
-  document.body.innerHTML = renderToStaticMarkup(<Page />);
+  [".doc-display", <TextRevealPage key="page" />],
+  [".sentence .doc-display", <ComponentExplorer key="explorer" />],
+  [
+    ".bench-sentence .doc-display",
+    <PlaygroundWorkbench
+      initialState={getDefaultPlaygroundState("text-reveal")}
+      key="playground"
+    />,
+  ],
+])("leaves %s room inside the boxes TextReveal clips it to", (selector, page) => {
+  document.body.innerHTML = renderToStaticMarkup(page);
   const style = getComputedStyle(element(selector));
   // Negative tracking cuts the right edge off glyphs; tighter leading cuts descenders.
   const tracking = Number.parseFloat(value(style, "letter-spacing")) || 0;
   expect(tracking).toBeGreaterThanOrEqual(0);
   expect(Number.parseFloat(value(style, "line-height"))).toBeGreaterThanOrEqual(1.05);
+});
+
+it("brings the marker of the timing chart to rest inside it", () => {
+  const run = [...(stylesheet.sheet?.cssRules ?? [])].find(
+    (rule): rule is CSSKeyframesRule =>
+      "findRule" in rule && "name" in rule && rule.name === "bench-run",
+  );
+
+  // It stays where this leaves it. Outside, even unseen, it would make the page wider than the window.
+  expect(run?.findRule("to")?.style.opacity).toBe("0");
+  expect(run?.findRule("to")?.style.transform).toBe("");
 });
 
 it("preserves readable feature states on both light and recommended pricing plans", () => {
@@ -178,24 +201,26 @@ it("preserves readable feature states on both light and recommended pricing plan
   checkFocus(`${recommended} .composition-pricing-action`, ink);
 });
 
-it.each(playgroundContrasts)(
-  "keeps playground controls and %s preview labels legible",
+it.each(viewFields.contrast.options)(
+  "keeps the settings, the code and a stage on %s legible",
   (contrast) => {
-    document.body.innerHTML = renderToStaticMarkup(
-      <PlaygroundWorkbench
-        initialState={parsePlaygroundState({ component: "filter-grid", contrast })}
-        restoreFromStorage={false}
-      />,
-    );
-    const viewport = value(getComputedStyle(element(".playground-viewport")), "background");
-    const controls = value(getComputedStyle(element(".playground-controls")), "background");
-    const code = value(getComputedStyle(element(".playground-code-panel")), "background");
-    checkLabel(".playground-filter-results", viewport);
-    checkLabel(".playground-filter-card p", viewport);
-    checkLabel(".playground-control-section h2", controls);
-    checkLabel(".playground-code-heading span", code);
-    checkLabel(".playground-code-panel pre", code);
-    checkFocus(".playground-select select", controls);
-    checkFocus(".playground-code-heading button", code);
+    const state = changePlaygroundState(getDefaultPlaygroundState("filter-grid"), {
+      columns: 3,
+      contrast,
+    });
+    document.body.innerHTML = renderToStaticMarkup(<PlaygroundWorkbench initialState={state} />);
+    const page = value(getComputedStyle(document.documentElement), "--color-page");
+    const code = value(getComputedStyle(element(".bench-code")), "background");
+    const stage = value(getComputedStyle(element(".bench-canvas")), "--color-surface-secondary");
+    checkLabel(".bench-hint", page);
+    checkLabel(".bench-group > summary span", page);
+    checkLabel(".bench-chart li p span", page);
+    checkLabel(".bench-source pre", code);
+    checkLabel(".bench-code-note", code);
+    checkLabel(".bench-grid-count", stage);
+    checkLabel(".bench-grid-cells small", stage);
+    checkFocus(".bench-range input", page);
+    checkFocus(".bench-code .doc-button", code);
+    checkFocus('.bench-canvas .doc-segmented [aria-pressed="false"]', stage);
   },
 );

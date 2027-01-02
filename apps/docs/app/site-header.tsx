@@ -31,29 +31,28 @@ const foundations = { id: "foundations", label: "Foundations", href: "/foundatio
 const components = { id: "components", label: "Components", href: "/" };
 const componentIndex = { ...components, href: "/#components" };
 const compositions = { id: "compositions", label: "Compositions", href: "/compositions" };
-const playground = { id: "playground", label: "Playground", href: "/playground" };
 const github = { id: "github", label: "GitHub", href: "https://github.com/Eswar2000/easecraft" };
 const delivery = { id: "delivery", label: "Delivery", href: "#delivery" };
 const usage = { id: "usage", label: "Usage", href: "#usage" };
 const api = { id: "api", label: "API", href: "#api" };
 const accessibility = { id: "accessibility", label: "Accessibility", href: "#accessibility" };
 
-const destinations = [foundations, components, playground, github];
-const catalog = [components, playground, github];
+// The playground is not one of them. It opens from a component's page, with that component.
+const destinations = [foundations, components, github];
 const headers = {
   components: {
     label: "Primary navigation",
-    links: [foundations, { ...components, href: "#components" }, playground, github],
+    links: [foundations, { ...components, href: "#components" }, github],
     anchors: [],
   },
   compositions: {
     label: "Primary navigation",
-    links: [components, compositions, playground, github],
+    links: [components, compositions, github],
     anchors: [],
   },
   playground: {
     label: "Primary navigation",
-    links: catalog,
+    links: [foundations, componentIndex, github],
     anchors: [],
   },
   component: {

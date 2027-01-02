@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { TextRevealDemo } from "./text-reveal-demo";
@@ -46,10 +47,13 @@ export default function TextRevealPage() {
               Text Reveal
             </h1>
           </div>
-          <p className="doc-lead">
-            Reveal text by line, word, or character while preserving one coherent accessible name
-            and restoring the original markup on cleanup.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              Reveal text by line, word, or character while preserving one coherent accessible name
+              and restoring the original markup on cleanup.
+            </p>
+            <PlaygroundLink component="text-reveal" />
+          </div>
         </section>
 
         <TextRevealDemo />

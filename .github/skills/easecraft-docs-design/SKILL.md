@@ -12,7 +12,7 @@ Use for the Next.js App Router application in `apps/docs`: discovery, component 
 ## Experience and architecture
 
 - Preserve the existing explorer, component detail pages, timeline foundation, playground, and registry delivery flows. Improve the existing paths before adding another destination.
-- Compositions are hidden until there are more components to build them from. Do not link to them or redesign them before the maintainers bring them back. Their page files are called `page.hidden.tsx`, so they have no route, and [`next.config.ts`](../../../apps/docs/next.config.ts) sends old links to `/`. To bring them back, rename those files to `page.tsx`, remove the redirect, and add the link to `destinations`, `catalog` and `components` in [`site-header.tsx`](../../../apps/docs/app/site-header.tsx).
+- Compositions are hidden until there are more components to build them from. Do not link to them or redesign them before the maintainers bring them back. Their page files are called `page.hidden.tsx`, so they have no route, and [`next.config.ts`](../../../apps/docs/next.config.ts) sends old links to `/`. To bring them back, rename those files to `page.tsx`, remove the redirect, and add the link to `destinations` and `components` in [`site-header.tsx`](../../../apps/docs/app/site-header.tsx).
 - Keep server-rendered documentation and metadata in App Router pages where possible; isolate interactive demos and controls behind the existing client-component boundary. Preserve deterministic rendering and strict mode behavior.
 - Use registry metadata and `getInstallPlan` / `getCompositionInstallPlan` as the source of truth for delivery details. Do not duplicate dependency resolution, file lists, or install commands in prose or UI.
 - Explain both `package` and `copy-source` adoption accurately, including what files and dependencies each plan supplies. Keep docs previews representative of what a consumer can actually install.
@@ -36,8 +36,28 @@ Use for the Next.js App Router application in `apps/docs`: discovery, component 
 - Black bands name things: the groups in the index and the component on the stage. Whatever stands on paper is the component itself. Keep that apart, or a title reads as part of a demo such as the accordion.
 - Leave out drawings and figures about the motion, such as frame counts. Visitors came to try the component.
 - Do not make the stage sticky. Lists compare item positions in page coordinates, so scrolling while items move would throw them by the scrolled distance.
-- "More settings" links carry the stage's settings through the playground's URL contract. A test decodes every one.
+- "Open in Playground" links carry the stage's settings through the playground's URL contract. A test decodes every one.
 - Keep container units out of the Text Reveal specimen. It is the one the server sends, and there they make browsers lay out the page before its fonts are ready, and then again.
+
+## Playground
+
+`/playground` opens one component with its default example, from the "Open in Playground" link on the component's page. It is not in the navigation and has no component picker, because people choose in the explorer. Without a component it goes on with the last session, or to the explorer. Its parts are in `apps/docs/app/playground`.
+
+| File | Holds |
+| --- | --- |
+| [`definitions/`](../../../apps/docs/app/playground/definitions/definition.ts) | One definition per component: its settings in groups, its example for the generated code, and its tracks in the timing chart |
+| [`stages/`](../../../apps/docs/app/playground/stages/stage.ts) | One stage per component, on the real runtime |
+| [`fields.ts`](../../../apps/docs/app/playground/fields.ts) | The kinds of settings, and how each is read from a link and written to one |
+| [`playground-code.ts`](../../../apps/docs/app/playground/playground-code.ts) | The generated code, laid out by `printer.ts` |
+| [`playground-workbench.tsx`](../../../apps/docs/app/playground/playground-workbench.tsx) | The page around them. Like `controls.tsx`, `timing-chart.tsx` and `code-panel.tsx`, it knows no component |
+
+- To add a component, write a definition and a stage, and enter both in the `index` files. The typecheck fails until they are there. The tests cover a new definition by themselves: each setting has to change the code, survive a link, and compile at both ends of its range.
+- A setting names the public prop it sets, what the component does without that prop (`standard` or `token`), and whether changing it plays the motion again (`plays`). Put settings that do nothing next to others into `idle`, which hides them and keeps them out of the code. Never add a setting for something the component does not offer.
+- Settings, code and timing follow every change at once. The stage follows when changes have stopped for a moment. Do not key a stage on its settings: key only what has to play again, on `take.count`.
+- Links leave out what is at its default, so the defaults are part of the contract, and a test pins them. Give a setting `aliases` when its old words in links need a new meaning.
+- Generated code only sets what differs from what the component does by itself, and has to match Prettier's output. The panel shows it in short lines, and copying gives the usual 80 columns.
+- There are three layouts: side by side from 75em, a switching panel beside the stage from 48em, and the stage above that panel below it. They are in em so that enlarged text gets a layout with room for it.
+- The page itself does not scroll, only its parts do. Whatever moves has to rest inside its own box, because even an invisible element that ends outside makes the page wider. Check this after Replay, not only at rest, and with visible scrollbars: headless Chromium hides them unless Playwright gets `ignore_default_args=["--hide-scrollbars"]`.
 
 ## Compatibility contracts
 

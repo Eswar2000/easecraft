@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { AnimatedTabsDemo } from "./animated-tabs-demo";
@@ -54,10 +55,13 @@ export default function AnimatedTabsPage() {
               Animated Tabs
             </h1>
           </div>
-          <p className="doc-lead">
-            Navigate linked views with complete tab semantics, roving focus, automatic or manual
-            activation, and a measured indicator that follows selection without obscuring focus.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              Navigate linked views with complete tab semantics, roving focus, automatic or manual
+              activation, and a measured indicator that follows selection without obscuring focus.
+            </p>
+            <PlaygroundLink component="animated-tabs" />
+          </div>
         </section>
 
         <AnimatedTabsDemo />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { MotionDialogDemo } from "./motion-dialog-demo";
@@ -151,10 +152,13 @@ export default function MotionDialogPage() {
               Motion Dialog
             </h1>
           </div>
-          <p className="doc-lead">
-            Stops the page until something is settled. Focus goes into the dialog, stays there and
-            comes back, and all of that holds until the dialog has really left.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              Stops the page until something is settled. Focus goes into the dialog, stays there and
+              comes back, and all of that holds until the dialog has really left.
+            </p>
+            <PlaygroundLink component="motion-dialog" />
+          </div>
         </section>
 
         <MotionDialogDemo />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { ScrollRevealDemo } from "./scroll-reveal-demo";
@@ -124,10 +125,13 @@ export default function ScrollRevealPage() {
               Scroll Reveal
             </h1>
           </div>
-          <p className="doc-lead">
-            Keeps something back until the reader gets to it. Its place is there from the start, so
-            nothing around it moves. Without JavaScript it simply shows.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              Keeps something back until the reader gets to it. Its place is there from the start,
+              so nothing around it moves. Without JavaScript it simply shows.
+            </p>
+            <PlaygroundLink component="scroll-reveal" />
+          </div>
         </section>
 
         <ScrollRevealDemo />

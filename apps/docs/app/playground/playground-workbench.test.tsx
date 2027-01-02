@@ -1,1061 +1,450 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
+import { componentSlugs, getComponent, type ComponentSlug } from "easecraft-registry";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("easecraft", async (importOriginal) => ({
-  AnimatedAccordion: ({
-    "aria-label": ariaLabel,
-    children,
-    collapsible,
-    getLabel,
-    getValue,
-    isDisabled,
-    items,
-    mode,
-    onValueChange,
-    value,
-  }: {
-    readonly "aria-label"?: string;
-    readonly children: (item: { id: string; note: string }) => ReactNode;
-    readonly collapsible?: boolean;
-    readonly getLabel: (item: { id: string; label: string }) => ReactNode;
-    readonly getValue: (item: { id: string }) => string;
-    readonly isDisabled?: (item: { disabled?: boolean }) => boolean;
-    readonly items: readonly { disabled?: boolean; id: string; label: string; note: string }[];
-    readonly mode?: "single" | "multiple";
-    readonly onValueChange?: (value: string | readonly string[] | undefined) => void;
-    readonly value?: string | readonly string[];
-  }) => {
-    const openValues = new Set(Array.isArray(value) ? value : value ? [value] : []);
-
-    return createElement(
-      "div",
-      { "aria-label": ariaLabel, role: "group" },
-      items.map((item) => {
-        const itemValue = getValue(item);
-        const open = openValues.has(itemValue);
-
-        return createElement(
-          "div",
-          { key: itemValue },
-          createElement(
-            "button",
-            {
-              "aria-expanded": open,
-              disabled: isDisabled?.(item) ?? false,
-              onClick: () => {
-                if (mode === "multiple") {
-                  const nextValues = open
-                    ? [...openValues].filter((openValue) => openValue !== itemValue)
-                    : [...openValues, itemValue];
-                  onValueChange?.(nextValues);
-                } else {
-                  onValueChange?.(open && collapsible ? undefined : itemValue);
-                }
-              },
-              type: "button",
-            },
-            getLabel(item),
-          ),
-          open
-            ? createElement(
-                "div",
-                { "aria-label": `${item.label} details`, role: "region" },
-                children(item),
-              )
-            : null,
-        );
-      }),
-    );
-  },
-  AnimatedTabs: ({
-    "aria-label": ariaLabel,
-    children,
-    className,
-    getLabel,
-    getValue,
-    isDisabled,
-    items,
-    onValueChange,
-    orientation,
-    value,
-  }: {
-    readonly "aria-label"?: string;
-    readonly children: (item: {
-      id: string;
-      label: string;
-      metric: string;
-      note: string;
-    }) => ReactNode;
-    readonly className?: string;
-    readonly getLabel: (item: { id: string; label: string }) => ReactNode;
-    readonly getValue: (item: { id: string }) => string;
-    readonly isDisabled?: (item: { disabled?: boolean }) => boolean;
-    readonly items: readonly {
-      disabled?: boolean;
-      id: string;
-      label: string;
-      metric: string;
-      note: string;
-    }[];
-    readonly onValueChange?: (value: string) => void;
-    readonly orientation?: string;
-    readonly value?: string;
-  }) => {
-    const activeItem = items.find((item) => getValue(item) === value) ?? items[0];
-
-    return createElement(
-      "div",
-      { className, "data-orientation": orientation },
-      createElement(
-        "div",
-        { "aria-label": ariaLabel, role: "tablist" },
-        items.map((item) =>
-          createElement(
-            "button",
-            {
-              "aria-selected": getValue(item) === value,
-              disabled: isDisabled?.(item) ?? false,
-              key: getValue(item),
-              onClick: () => {
-                onValueChange?.(getValue(item));
-              },
-              role: "tab",
-              type: "button",
-            },
-            getLabel(item),
-          ),
-        ),
-      ),
-      activeItem ? createElement("div", { role: "tabpanel" }, children(activeItem)) : null,
-    );
-  },
-  FilterGrid: ({
-    children,
-    controlsLabel,
-    empty,
-    filters,
-    items,
-    onValueChange,
-    resultLabel,
-    value,
-  }: {
-    readonly children: (
-      item: { category: string; id: number; name: string; note: string },
-      state: string,
-    ) => ReactNode;
-    readonly controlsLabel?: string;
-    readonly empty?: ReactNode;
-    readonly filters: readonly {
-      label: ReactNode;
-      matches: (item: { category: string }) => boolean;
-      value: string;
-    }[];
-    readonly items: readonly { category: string; id: number; name: string; note: string }[];
-    readonly onValueChange?: (value: string) => void;
-    readonly resultLabel?: (count: number, filter: { value: string } | undefined) => ReactNode;
-    readonly value?: string;
-  }) => {
-    const activeFilter = filters.find((filter) => filter.value === value) ?? filters[0];
-    const filteredItems = activeFilter ? items.filter(activeFilter.matches) : [];
-
-    return createElement(
-      "section",
-      null,
-      createElement(
-        "div",
-        { "aria-label": controlsLabel, role: "group" },
-        filters.map((filter) =>
-          createElement(
-            "button",
-            {
-              "aria-pressed": filter.value === activeFilter?.value,
-              key: filter.value,
-              onClick: () => {
-                onValueChange?.(filter.value);
-              },
-              type: "button",
-            },
-            filter.label,
-          ),
-        ),
-      ),
-      createElement(
-        "span",
-        { "aria-label": "Filter results", role: "status" },
-        resultLabel?.(filteredItems.length, activeFilter),
-      ),
-      filteredItems.length > 0
-        ? createElement(
-            "ul",
-            null,
-            filteredItems.map((item) =>
-              createElement("li", { key: item.id }, children(item, "present")),
-            ),
-          )
-        : createElement("div", null, empty),
-    );
-  },
-  MotionDialog: ({
-    children,
-    closeClassName,
-    title,
-    trigger,
-  }: {
-    children: ReactNode;
-    closeClassName?: string;
-    title: ReactNode;
-    trigger: ReactNode;
-  }) =>
-    createElement(
-      "div",
-      { "data-close-class": closeClassName },
-      trigger,
-      createElement("strong", null, title),
-      children,
-    ),
-  MotionProvider: ((actual: typeof import("easecraft")) => {
-    function MotionProbe() {
-      const config = actual.useMotionConfig();
-      return createElement("span", {
-        "data-motion-mode": config.reducedMotionMode,
-        "data-reduced-motion": config.reducedMotion,
-        "data-testid": "motion-probe",
-      });
-    }
-
-    return function MotionProvider({
-      children,
-      reducedMotion,
-    }: {
-      children: ReactNode;
-      reducedMotion: "system" | "always" | "never";
-    }) {
-      return (
-        <actual.MotionProvider reducedMotion={reducedMotion}>
-          <MotionProbe />
-          {children}
-        </actual.MotionProvider>
-      );
-    };
-  })(await importOriginal<typeof import("easecraft")>()),
-  NumberTicker: ({
-    announce,
-    className,
-    prefix = "",
-    suffix = "",
-    value,
-  }: {
-    announce?: string;
-    className?: string;
-    prefix?: string;
-    suffix?: string;
-    value: number;
-  }) =>
-    createElement(
-      "output",
-      { className, "data-announcement": announce },
-      `${prefix}${value.toString()}${suffix}`,
-    ),
-  ScrollReveal: ({
-    as = "div",
-    children,
-    className,
-    once,
-    preset,
-    rootMargin,
-    threshold,
-  }: {
-    readonly as?: string;
-    readonly children: ReactNode;
-    readonly className?: string;
-    readonly once?: boolean;
-    readonly preset?: string;
-    readonly rootMargin?: string;
-    readonly threshold?: number;
-  }) =>
-    createElement(
-      as,
-      {
-        className,
-        "data-once": once,
-        "data-preset": preset,
-        "data-root-margin": rootMargin,
-        "data-threshold": threshold,
-      },
-      children,
-    ),
-  StaggeredList: ({
-    children,
-    items,
-  }: {
-    children: (item: { id: string; label: string; track: string }) => ReactNode;
-    items: readonly { id: string; label: string; track: string }[];
-  }) =>
-    createElement(
-      "ol",
-      null,
-      items.map((item) => createElement("li", { key: item.id }, children(item))),
-    ),
-  TextReveal: ({ children }: { children: ReactNode }) => createElement("h2", null, children),
-  ToastStack: ({
-    actionClassName,
-    closeClassName,
-    items,
-    limit,
-    onDismiss,
-  }: {
-    readonly actionClassName?: string;
-    readonly closeClassName?: string;
-    readonly items: readonly {
-      action?: { label: ReactNode };
-      description?: ReactNode;
-      id: string;
-      priority?: string;
-      title: ReactNode;
-    }[];
-    readonly limit?: number;
-    readonly onDismiss: (id: string, reason: string) => void;
-  }) =>
-    createElement(
-      "div",
-      { "aria-label": "Notifications (F8)", role: "region" },
-      items.slice(0, limit).map((item) =>
-        createElement(
-          "div",
-          { "data-priority": item.priority ?? "polite", key: item.id },
-          createElement("strong", null, item.title),
-          createElement("span", null, item.description),
-          item.action
-            ? createElement(
-                "button",
-                {
-                  className: actionClassName,
-                  onClick: () => {
-                    onDismiss(item.id, "action");
-                  },
-                  type: "button",
-                },
-                item.action.label,
-              )
-            : null,
-          createElement(
-            "button",
-            {
-              "aria-label": "Dismiss notification",
-              className: closeClassName,
-              onClick: () => {
-                onDismiss(item.id, "close");
-              },
-              type: "button",
-            },
-            "Dismiss notification",
-          ),
-        ),
-      ),
-    ),
-  defaultMotionTokens: {
-    distance: { large: 24, medium: 12, small: 4 },
-    duration: { fast: 180, instant: 100, normal: 300, slow: 600 },
-    easing: { emphasized: "out(5)", enter: "out(3)", exit: "in(2)", move: "inOut(3)" },
-    stagger: { normal: 60, relaxed: 100, tight: 25 },
-  },
-}));
-
-import { PlaygroundWorkbench } from "./playground-workbench";
+import { generatePlaygroundCode, getPlaygroundInstallCommand } from "./playground-code";
 import {
   decodePlaygroundSearchParams,
   decodePlaygroundStorage,
   playgroundStorageKey,
-  serializePlaygroundStorage,
 } from "./playground-persistence";
-import { getDefaultPlaygroundState, parsePlaygroundState } from "./playground-state";
+import {
+  changePlaygroundState,
+  getDefaultPlaygroundState,
+  type PlaygroundState,
+} from "./playground-state";
+import { PlaygroundWorkbench } from "./playground-workbench";
 
-const writeText = vi.fn<(value: string) => Promise<void>>();
+const copied = vi.fn<(text: string) => Promise<void>>();
 
+// Splitting text needs the first two, and jsdom has none of these.
 beforeEach(() => {
-  window.localStorage.clear();
-  window.history.replaceState(null, "", "/playground");
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      disconnect() {
+        return undefined;
+      }
+      observe() {
+        return undefined;
+      }
+    },
+  );
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: { ready: Promise.resolve(), status: "loaded" },
+  });
+  Object.defineProperty(Element.prototype, "scrollTo", { configurable: true, value: vi.fn() });
+  copied.mockReset().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
-    value: { writeText },
+    value: { writeText: copied },
   });
-  writeText.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
   cleanup();
-  writeText.mockReset();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(document, "fonts");
+  Reflect.deleteProperty(navigator, "clipboard");
+  Reflect.deleteProperty(Element.prototype, "scrollTo");
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
-describe("PlaygroundWorkbench", () => {
-  it.each([false, true])(
-    "follows system motion %s and preserves the simulation setting",
-    async (systemReduced) => {
-      vi.stubGlobal("matchMedia", () => ({
-        matches: systemReduced,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }));
-      const view = render(createElement(PlaygroundWorkbench));
-      const probe = view.getByTestId("motion-probe");
-      const toggle = view.getByRole("checkbox", { name: "Simulate reduced motion" });
+const getDefaultCode = (slug: ComponentSlug) =>
+  generatePlaygroundCode(getDefaultPlaygroundState(slug), "package", 48).trimEnd();
 
-      expect(probe.getAttribute("data-motion-mode")).toBe("system");
-      expect(probe.getAttribute("data-reduced-motion")).toBe(String(systemReduced));
-      fireEvent.click(toggle);
-      expect(probe.getAttribute("data-motion-mode")).toBe("always");
-      expect(probe.getAttribute("data-reduced-motion")).toBe("true");
+/** Runs the real component. Most tests go without motion, so that everything is there at once. */
+function open(
+  slug: ComponentSlug,
+  changes: Parameters<typeof changePlaygroundState>[1] = { reducedMotion: true },
+) {
+  const state = changePlaygroundState(getDefaultPlaygroundState(slug), changes);
+  const view = render(<PlaygroundWorkbench initialState={state} />);
+  const region = (name: string) => within(view.getByRole("region", { name }));
+
+  return {
+    code: () => view.getByRole("group", { name: "Code" }).textContent.trimEnd(),
+    press: (name: string) => {
+      fireEvent.click(view.getByRole("button", { name }));
+    },
+    region,
+    settings: region("Settings"),
+    shared: () => decodePlaygroundSearchParams(new URLSearchParams(window.location.search)),
+    stage: region("Stage"),
+    type: (name: string, value: string) => {
+      fireEvent.change(region("Settings").getByRole("textbox", { name }), { target: { value } });
+    },
+    view,
+  };
+}
+
+describe("settings", () => {
+  it.each([
+    ["text-reveal", "Text, Split, Duration, Stagger, Delay, Preset, Distance, Easing"],
+    [
+      "number-ticker",
+      "From, Value, Prefix, Suffix, Decimals, Locale, Duration, Delay, Easing, Announce",
+    ],
+    [
+      "staggered-list",
+      "Items, Interval, Max delay, Order, Delay, Preset, Duration, Distance, Easing, Exit duration, Exit easing, Reorder easing",
+    ],
+    [
+      "animated-tabs",
+      "Items, Starts with, Duration, Distance, Easing, Panel easing, Orientation, Activation mode, Loop from the last tab to the first",
+    ],
+    [
+      "animated-accordion",
+      "Items, Mode, Starts with, Collapsible, so that all can be closed, Duration, Easing, Exit duration, Exit easing",
+    ],
+    [
+      "motion-dialog",
+      "Trigger, Title, Description, Close label, Dismissible with Escape or a click outside, Place, Backdrop, Duration, Distance, Easing, Exit duration, Exit easing",
+    ],
+    [
+      "toast-stack",
+      "Items, With a button to undo, Priority, Position, Limit, Duration, Swipe direction, Entry duration, Distance, Easing, Exit duration, Exit easing, Reflow duration, Reflow easing",
+    ],
+    [
+      "filter-grid",
+      "Starts with, Columns, Gap, Empty, Interval, Max delay, Order, Preset, Duration, Distance, Easing, Exit duration, Exit easing, Reorder easing",
+    ],
+    [
+      "scroll-reveal",
+      "Lines, Threshold, Root margin, Once, and not every time it comes back, Preset, Duration, Delay, Distance, Easing",
+    ],
+  ] as const)("are those of %s and no others", (slug, labels) => {
+    const { view } = open(slug);
+    const shown = view.container.querySelectorAll(
+      ".bench-setting-label, .bench-settings .doc-switch",
+    );
+
+    expect([...shown].map(({ textContent }) => textContent).join(", ")).toBe(labels);
+    expect(view.getByRole("heading", { level: 1 }).textContent).toBe(getComponent(slug).name);
+  });
+
+  it("all have a name, and are marked and reset where they are", () => {
+    const { code, press, settings, view } = open("text-reveal", {});
+    const controls = [
+      ...view.container.querySelectorAll<HTMLInputElement>("input, select, textarea"),
+    ];
+    expect(
+      controls.filter(
+        (control) =>
+          !control.hasAttribute("aria-labelledby") &&
+          !control.hasAttribute("aria-label") &&
+          !control.labels?.length,
+      ),
+    ).toEqual([]);
+    expect(settings.queryByRole("button", { name: /^Reset/u })).toBeNull();
+
+    press("Letters");
+    expect(code()).toContain('split="characters"');
+    expect(settings.getByText("1 changed")).toBeTruthy();
+
+    press("Reset split");
+    expect(code()).not.toContain("split");
+    // The button that was pressed is gone, so the focus has to be somewhere else.
+    expect(settings.getByRole("group", { name: "Split" }).contains(document.activeElement)).toBe(
+      true,
+    );
+  });
+
+  it("let a number be typed digit by digit, and only correct it at the end", () => {
+    const { code, settings } = open("text-reveal");
+    const input = settings.getByRole<HTMLInputElement>("spinbutton", { name: "Duration" });
+    fireEvent.change(input, { target: { value: "5" } });
+    expect(input.value).toBe("5");
+    expect(code()).not.toContain("duration");
+
+    fireEvent.change(input, { target: { value: "500" } });
+    expect(code()).toContain("duration={500}");
+
+    fireEvent.change(input, { target: { value: "5000" } });
+    fireEvent.blur(input);
+    expect(input.value).toBe("1200");
+    expect(code()).toContain("duration={1200}");
+  });
+
+  it("add and remove items without losing the focus", async () => {
+    const { code, press, settings, stage, type } = open("animated-tabs");
+    press("Add a tab");
+    expect(document.activeElement).toBe(settings.getByRole("textbox", { name: "Title of tab 4" }));
+    type("Title of tab 4", "Print");
+    await waitFor(() => {
+      expect(stage.getByRole("tab", { name: "Print" })).toBeTruthy();
+    });
+    expect(code()).toContain('label: "Print"');
+
+    press("Remove tab 4");
+    press("Remove tab 1");
+    expect(document.activeElement).toBe(settings.getByRole("textbox", { name: "Title of tab 1" }));
+    expect(stage.getAllByRole("tab").map(({ textContent }) => textContent)).toEqual([
+      "Edits",
+      "Proof",
+    ]);
+
+    press("Remove tab 2");
+    expect(settings.getByRole<HTMLButtonElement>("button", { name: "Remove tab 1" }).disabled).toBe(
+      true,
+    );
+  });
+
+  it("keep the focus when a reset replaces what had it", () => {
+    const { press, settings } = open("scroll-reveal");
+    press("Add a line");
+    press("Remove line 1");
+    press("Remove line 1");
+    press("Remove line 1");
+    press("Reset lines");
+
+    expect(settings.getAllByRole("textbox")).toHaveLength(3);
+    expect(document.activeElement).toBe(settings.getByRole("textbox", { name: "Title of line 1" }));
+  });
+});
+
+describe("the stage", () => {
+  type StageQueries = ReturnType<typeof open>["stage"];
+  const shows: Readonly<Record<ComponentSlug, (stage: StageQueries) => unknown>> = {
+    "animated-accordion": (stage) => stage.getByText(/^As tall as its words/u),
+    "animated-tabs": (stage) => stage.getByRole("tab", { name: "Brief" }),
+    "filter-grid": (stage) => stage.getByText("Jan"),
+    "motion-dialog": (stage) => stage.getByRole("button", { name: "Delete the draft" }),
+    "number-ticker": (stage) => stage.getAllByText("$12,480")[0],
+    "scroll-reveal": (stage) => stage.getByText("So did this."),
+    "staggered-list": (stage) => stage.getByRole("button", { name: "Remove Tweens" }),
+    "text-reveal": (stage) => stage.getByText("Motion should explain what changed."),
+    "toast-stack": (stage) => stage.getByText("Your changes are safe."),
+  };
+
+  it.each(componentSlugs)("runs %s, replays it and resets it", async (slug) => {
+    const { code, press, stage, view } = open(slug, {});
+    expect(shows[slug](stage)).toBeTruthy();
+    expect(code()).toBe(getDefaultCode(slug));
+
+    press("Ink");
+    press("Replay");
+    const dialog = view.queryByRole("dialog");
+    if (dialog) {
+      fireEvent.keyDown(dialog, { key: "Escape" });
       await waitFor(() => {
-        expect(
-          decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
-        ).toMatchObject({ reducedMotion: true });
+        expect(view.queryByRole("dialog")).toBeNull();
       });
-      fireEvent.click(toggle);
-      expect(probe.getAttribute("data-motion-mode")).toBe("system");
-      expect(probe.getAttribute("data-reduced-motion")).toBe(String(systemReduced));
+    }
+    press("Reset");
+    expect(shows[slug](stage)).toBeTruthy();
+    expect(code()).toBe(getDefaultCode(slug));
+  });
+
+  it.each([
+    ["animated-tabs", {}, "tab", "Edits", 'defaultValue="edits"'],
+    [
+      "animated-accordion",
+      { accordionMode: "multiple" },
+      "button",
+      "Where does the focus go?",
+      'defaultValue={["panel-1", "panel-3"]}',
+    ],
+    ["filter-grid", {}, "button", "Longer", 'defaultValue="longer"'],
+  ] as const)(
+    "of %s writes what someone opens into the code",
+    (slug, changes, role, name, line) => {
+      const { code, stage } = open(slug, { ...changes, reducedMotion: true });
+      fireEvent.click(stage.getByRole(role, { name }));
+
+      expect(code()).toContain(line);
     },
   );
 
-  it("switches components and removes controls unsupported by Motion Dialog", () => {
-    const view = render(createElement(PlaygroundWorkbench));
+  it("opens the dialog for Replay, but not for a setting, and gives the focus back", async () => {
+    const { press, stage, view } = open("motion-dialog");
+    press("Bottom");
+    expect(view.queryByRole("dialog")).toBeNull();
 
-    expect(view.getByLabelText("Delay")).toBeTruthy();
-    expect(view.getByText(/<TextReveal/u)).toBeTruthy();
-
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "motion-dialog" } });
-
-    expect(view.queryByLabelText("Delay")).toBeNull();
-    expect(view.getByLabelText("Dismiss with Escape or backdrop")).toBeTruthy();
-    expect(view.getByText(/<MotionDialog/u)).toBeTruthy();
-    expect(view.queryByText(/delay=/u)).toBeNull();
-  });
-
-  it("updates generated code from validated controls", async () => {
-    const view = render(createElement(PlaygroundWorkbench));
-    const duration = view.getByLabelText("Duration");
-
-    fireEvent.change(duration, { target: { value: "640" } });
-    fireEvent.click(view.getByRole("button", { name: "characters" }));
-
+    press("Replay");
+    const dialog = await view.findByRole("dialog", { name: "Delete this draft?" });
+    expect(view.container.querySelector(".bench-frame")?.contains(dialog)).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep it" }));
     await waitFor(() => {
-      const codePanel = view.getByLabelText("Generated React code");
-
-      expect(codePanel.textContent).toContain("duration={640}");
-      expect(codePanel.textContent).toContain('split="characters"');
+      expect(view.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(stage.getByRole("button", { name: "Delete the draft" }));
     });
   });
 
-  it("renders NumberTicker controls, preview, and generated values", () => {
-    const view = render(createElement(PlaygroundWorkbench));
+  it("goes to another tab and back for Replay, without changing the settings", () => {
+    vi.useFakeTimers();
+    try {
+      const { code, press, stage } = open("animated-tabs");
+      const selected = () => stage.getByRole("tab", { selected: true }).textContent;
+      const before = code();
+      press("Replay");
+      expect(selected()).toBe("Edits");
 
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "number-ticker" } });
+      press("Replay");
+      expect(selected()).toBe("Brief");
 
-    expect(view.queryByLabelText("Distance")).toBeNull();
-    expect(view.queryByText("Sequence")).toBeNull();
-    expect(view.getByLabelText("Target value")).toBeTruthy();
-    expect(view.getByLabelText("Start value")).toBeTruthy();
-    expect(view.container.querySelector("output.playground-number-value")?.textContent).toBe(
-      "$12480",
-    );
-
-    fireEvent.change(view.getByLabelText("Target value"), { target: { value: "18750" } });
-    fireEvent.change(view.getByLabelText("Start value"), { target: { value: "-250" } });
-    fireEvent.change(view.getByLabelText("Prefix"), { target: { value: "EUR " } });
-    fireEvent.change(view.getByLabelText("Suffix"), { target: { value: " total" } });
-    fireEvent.change(view.getByLabelText("Locale"), { target: { value: "de-DE" } });
-    fireEvent.click(view.getByRole("button", { name: "Assertive" }));
-
-    const codePanel = view.getByLabelText("Generated React code");
-    expect(codePanel.textContent).toContain("<NumberTicker");
-    expect(codePanel.textContent).toContain("value={18750}");
-    expect(codePanel.textContent).toContain("from={-250}");
-    expect(codePanel.textContent).toContain('prefix={"EUR "}');
-    expect(codePanel.textContent).toContain('suffix={" total"}');
-    expect(codePanel.textContent).toContain('locale={"de-DE"}');
-    expect(codePanel.textContent).toContain('announce="assertive"');
-    expect(view.container.querySelector("output.playground-number-value")?.textContent).toBe(
-      "EUR 18750 total",
-    );
-  });
-
-  it("replays NumberTicker from a fresh output instance", () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "number-ticker" } });
-    const initialOutput = view.container.querySelector("output.playground-number-value");
-    fireEvent.change(view.getByLabelText("Duration"), { target: { value: "720" } });
-    const configuredOutput = view.container.querySelector("output.playground-number-value");
-
-    expect(configuredOutput).not.toBe(initialOutput);
-
-    fireEvent.click(view.getByRole("button", { name: "Replay" }));
-
-    expect(view.container.querySelector("output.playground-number-value")).not.toBe(
-      configuredOutput,
-    );
-  });
-
-  it("controls Animated Tabs and persists preview selection", () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "animated-tabs" } });
-
-    expect(view.queryByLabelText("Delay")).toBeNull();
-    expect(view.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
-    expect((view.getByRole("tab", { name: "Permissions" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-
-    fireEvent.click(view.getByRole("tab", { name: "Activity" }));
-    fireEvent.click(view.getByRole("button", { name: "Manual" }));
-    fireEvent.click(view.getByRole("button", { name: "Vertical" }));
-    fireEvent.click(view.getByLabelText("Loop keyboard navigation"));
-
-    expect((view.getByLabelText("Active tab") as HTMLSelectElement).value).toBe("activity");
-    expect(view.getByRole("tabpanel").textContent).toContain("Changes this week");
-
-    const codePanel = view.getByLabelText("Generated React code");
-    expect(codePanel.textContent).toContain("<AnimatedTabs");
-    expect(codePanel.textContent).toContain('defaultValue="activity"');
-    expect(codePanel.textContent).toContain('activationMode="manual"');
-    expect(codePanel.textContent).toContain('orientation="vertical"');
-    expect(codePanel.textContent).toContain("loop={false}");
-    expect(
-      decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
-    ).toMatchObject({
-      activationMode: "manual",
-      component: "animated-tabs",
-      loop: false,
-      orientation: "vertical",
-      tab: "activity",
-    });
-  });
-
-  it("controls Animated Accordion single and multiple expansion", () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.change(view.getByLabelText("Preview"), {
-      target: { value: "animated-accordion" },
-    });
-
-    expect(view.queryByLabelText("Delay")).toBeNull();
-    expect(view.queryByLabelText("Distance")).toBeNull();
-    expect(
-      view.getByRole("button", { name: /Intrinsic height/u }).getAttribute("aria-expanded"),
-    ).toBe("true");
-    expect(
-      (view.getByRole("button", { name: /Registry metadata/u }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-
-    fireEvent.click(view.getByRole("button", { name: /Linked semantics/u }));
-    expect(view.getByRole("region", { name: "Linked semantics details" })).toBeTruthy();
-    fireEvent.click(view.getByRole("button", { name: /Linked semantics/u }));
-    expect(view.queryByRole("region", { name: "Linked semantics details" })).toBeNull();
-
-    fireEvent.click(view.getByRole("button", { name: "Multiple" }));
-    expect((view.getByLabelText("Allow all panels to close") as HTMLInputElement).disabled).toBe(
-      true,
-    );
-    fireEvent.click(view.getByRole("button", { name: /Intrinsic height/u }));
-    fireEvent.click(view.getByRole("button", { name: /Linked semantics/u }));
-
-    expect(view.getByRole("region", { name: "Intrinsic height details" })).toBeTruthy();
-    expect(view.getByRole("region", { name: "Linked semantics details" })).toBeTruthy();
-
-    const codePanel = view.getByLabelText("Generated React code");
-    expect(codePanel.textContent).toContain("<AnimatedAccordion");
-    expect(codePanel.textContent).toContain('defaultValue={["lifecycle","semantics"]}');
-    expect(codePanel.textContent).toContain('mode="multiple"');
-    expect(codePanel.textContent).not.toContain("collapsible=");
-    expect(
-      decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
-    ).toMatchObject({
-      accordionMode: "multiple",
-      component: "animated-accordion",
-      expanded: ["lifecycle", "semantics"],
-    });
-  });
-
-  it("controls the Toast Stack queue, limit, and delivery settings", () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "toast-stack" } });
-
-    expect(view.queryByLabelText("Delay")).toBeNull();
-    expect(view.getByRole("status", { name: "Notification queue status" }).textContent).toBe(
-      "3 active / 1 queued",
-    );
-    expect(view.getByText("Preview published")).toBeTruthy();
-    expect(view.getByText("Review required")).toBeTruthy();
-    expect(view.queryByText("Registry synchronized")).toBeNull();
-
-    fireEvent.change(view.getByLabelText("Visible limit"), { target: { value: "3" } });
-    expect(view.getByText("Registry synchronized")).toBeTruthy();
-    const firstDismissButton = view.getAllByRole("button", { name: "Dismiss notification" })[0];
-
-    if (!firstDismissButton) {
-      throw new Error("Expected a visible toast dismiss button");
+      press("Replay");
+      act(() => {
+        vi.advanceTimersByTime(900);
+      });
+      expect(selected()).toBe("Brief");
+      expect(code()).toBe(before);
+    } finally {
+      vi.useRealTimers();
     }
-
-    fireEvent.click(firstDismissButton);
-    expect(view.queryByText("Preview published")).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "Add polite" }));
-    fireEvent.change(view.getByLabelText("Auto-dismiss"), { target: { value: "12000" } });
-    fireEvent.change(view.getByLabelText("Swipe direction"), { target: { value: "left" } });
-
-    const codePanel = view.getByLabelText("Generated React code");
-    expect(codePanel.textContent).toContain("<ToastStack");
-    expect(codePanel.textContent).toContain("duration={12000}");
-    expect(codePanel.textContent).toContain("limit={3}");
-    expect(codePanel.textContent).toContain('swipeDirection="left"');
-    expect(
-      decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
-    ).toMatchObject({
-      component: "toast-stack",
-      swipeDirection: "left",
-      toastLimit: 3,
-      toastTimeout: 12_000,
-      toasts: ["review", "sync", "preview"],
-    });
-
-    fireEvent.click(view.getByRole("button", { name: "Clear" }));
-    expect(view.getByRole("status", { name: "Notification queue status" }).textContent).toBe(
-      "0 active / 0 queued",
-    );
-    fireEvent.click(view.getByRole("button", { name: "Add burst" }));
-    expect(view.getByRole("status", { name: "Notification queue status" }).textContent).toBe(
-      "4 active / 1 queued",
-    );
   });
 
-  it("filters the gallery and persists staggered layout settings", () => {
-    const view = render(createElement(PlaygroundWorkbench));
+  it("removes and brings back items of the list, and keeps the focus there", () => {
+    const { stage } = open("staggered-list");
+    stage.getByRole("button", { name: "Remove Story" }).focus();
 
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "filter-grid" } });
+    for (let left = 6; left > 0; left -= 1) {
+      fireEvent.click(document.activeElement ?? document.body);
+    }
+    const restore = stage.getByRole("button", { name: "Bring them back" });
+    expect(document.activeElement).toBe(restore);
 
-    expect(view.queryByLabelText("Delay")).toBeNull();
-    expect(view.getByRole("status", { name: "Filter results" }).textContent).toBe(
-      "6 components / all",
-    );
-    expect(view.getAllByRole("listitem")).toHaveLength(6);
-
-    fireEvent.click(view.getByRole("button", { name: "Feedback" }));
-    expect(view.getByRole("status", { name: "Filter results" }).textContent).toBe(
-      "2 components / feedback",
-    );
-    expect(view.getByRole("button", { name: "Inspect Number Ticker" })).toBeTruthy();
-    expect(view.getByRole("button", { name: "Inspect Toast Stack" })).toBeTruthy();
-
-    fireEvent.change(view.getByLabelText("Interval"), { target: { value: "90" } });
-    fireEvent.click(view.getByRole("button", { name: "rise" }));
-    fireEvent.click(view.getByRole("button", { name: "reverse" }));
-    fireEvent.click(view.getByRole("button", { name: "Archived" }));
-
-    expect(view.getByRole("status", { name: "Filter results" }).textContent).toBe(
-      "0 components / archived",
-    );
-    expect(view.getByText("No archived components.")).toBeTruthy();
-
-    const codePanel = view.getByLabelText("Generated React code");
-    expect(codePanel.textContent).toContain("<FilterGrid");
-    expect(codePanel.textContent).toContain('defaultValue="archived"');
-    expect(codePanel.textContent).toContain("interval={90}");
-    expect(codePanel.textContent).toContain('order="reverse"');
-    expect(codePanel.textContent).toContain('preset="rise"');
-    expect(
-      decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
-    ).toMatchObject({
-      component: "filter-grid",
-      filter: "archived",
-      order: "reverse",
-      preset: "rise",
-      stagger: 90,
-    });
+    fireEvent.click(restore);
+    expect(stage.getAllByRole("listitem")).toHaveLength(6);
   });
 
-  it("configures the bounded Scroll Reveal preview and observer settings", () => {
-    const view = render(createElement(PlaygroundWorkbench));
+  it("only forgets what was removed there when its item is gone", async () => {
+    const list = open("staggered-list");
+    fireEvent.click(list.stage.getByRole("button", { name: "Remove Paint" }));
+    list.press("Remove item 6");
+    list.press("Add an item");
+    expect(list.stage.getByText("New item")).toBeTruthy();
+    cleanup();
+    window.history.replaceState(null, "", "/");
 
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "scroll-reveal" } });
-
-    expect(view.queryByText("Sequence")).toBeNull();
-    expect(view.getByRole("region", { name: "Scroll Reveal bounded viewport" })).toBeTruthy();
-    expect(view.getByRole("status", { name: "Scroll Reveal observation status" }).textContent).toBe(
-      "0 / 3 observed",
-    );
-    expect(view.container.querySelectorAll("article.playground-scroll-card")).toHaveLength(3);
-
-    fireEvent.change(view.getByLabelText("Delay"), { target: { value: "80" } });
-    fireEvent.change(view.getByLabelText("Threshold"), { target: { value: "0.4" } });
-    fireEvent.click(view.getByLabelText("Reveal only once"));
-    fireEvent.click(view.getByRole("button", { name: "rise" }));
-    fireEvent.click(view.getByRole("button", { name: "Late" }));
-
-    const firstReveal = view.container.querySelector("article.playground-scroll-card");
-    expect(firstReveal?.getAttribute("data-once")).toBe("false");
-    expect(firstReveal?.getAttribute("data-preset")).toBe("rise");
-    expect(firstReveal?.getAttribute("data-root-margin")).toBe("0px 0px -30% 0px");
-    expect(firstReveal?.getAttribute("data-threshold")).toBe("0.4");
-
-    const codePanel = view.getByLabelText("Generated React code");
-    expect(codePanel.textContent).toContain("<ScrollReveal");
-    expect(codePanel.textContent).toContain("delay={80}");
-    expect(codePanel.textContent).toContain("once={false}");
-    expect(codePanel.textContent).toContain('preset="rise"');
-    expect(codePanel.textContent).toContain('rootMargin="0px 0px -30% 0px"');
-    expect(codePanel.textContent).toContain("threshold={0.4}");
-    expect(
-      decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
-    ).toMatchObject({
-      component: "scroll-reveal",
-      delay: 80,
-      once: false,
-      preset: "rise",
-      revealMargin: "late",
-      threshold: 0.4,
-    });
-  });
-
-  it("replays Staggered List when motion controls change", () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "staggered-list" } });
-    const initialList = view.getByRole("list");
-
-    fireEvent.change(view.getByLabelText("Duration"), { target: { value: "640" } });
-
-    expect(view.getByRole("list")).not.toBe(initialList);
-  });
-
-  it("assigns separate Motion Dialog action and close styles", () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.change(view.getByLabelText("Preview"), { target: { value: "motion-dialog" } });
-
-    expect(
-      view.container.querySelector('[data-close-class="playground-dialog-close"]'),
-    ).toBeTruthy();
-    expect(view.getByRole("button", { name: "Approve motion" }).className).toContain(
-      "playground-dialog-action",
-    );
-  });
-
-  it("copies the generated code and reports success", async () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.click(view.getByRole("button", { name: "Copy generated code" }));
-
+    const notices = open("toast-stack", { reducedMotion: true, toastLimit: 5 });
+    const [first] = notices.stage.getAllByRole("button", { name: "Dismiss notification" });
+    fireEvent.click(first ?? document.body);
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining("<TextReveal"));
-      expect(view.getByRole("status", { name: "Code copy status" }).textContent).toBe(
-        "Generated code copied.",
-      );
+      expect(notices.stage.queryByText("Page saved")).toBeNull();
     });
+    notices.press("Remove notice 1");
+    expect(notices.stage.getByText("Ann replied")).toBeTruthy();
+
+    // Sent by hand, each one is a notice of its own.
+    notices.press("Send another one");
+    notices.press("Send another one");
+    expect(notices.stage.getAllByText("Ann replied")).toHaveLength(2);
+    expect(notices.stage.getAllByText("You are offline")).toHaveLength(2);
   });
 
-  it("switches code templates without changing the selected motion state", () => {
-    const view = render(createElement(PlaygroundWorkbench));
+  it("does not announce numbers when that is turned off", () => {
+    const { view } = open("number-ticker", { announce: "off", reducedMotion: true });
+    const live = 'output, [role="status"], [role="alert"], [aria-live]:not([aria-live="off"])';
 
-    fireEvent.change(view.getByLabelText("Duration"), { target: { value: "640" } });
-    fireEvent.click(view.getByRole("button", { name: "Copy source" }));
-
-    const codePanel = view.getByLabelText("Generated React code");
-    expect(codePanel.textContent).toContain("Copy source");
-    expect(codePanel.textContent).toContain("Dependencies");
-    expect(codePanel.textContent).toContain("@/components/easecraft/text-reveal");
-    expect(codePanel.textContent).toContain("duration={640}");
-
-    fireEvent.click(view.getByRole("button", { name: "Token overrides" }));
-
-    expect(codePanel.textContent).toContain("duration: { normal: 640 }");
-    expect(codePanel.textContent).toContain('duration="normal"');
-    expect((view.getByLabelText("Duration") as HTMLInputElement).value).toBe("640");
-    expect(
-      decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
-    ).toMatchObject({ codeMode: "token-override", duration: 640 });
+    expect(view.container.querySelectorAll(`.bench-frame :is(${live})`)).toHaveLength(0);
   });
 
-  it("copies the currently selected template", async () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.click(view.getByRole("button", { name: "Copy source" }));
-    fireEvent.click(view.getByRole("button", { name: "Copy generated code" }));
-
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(
-        expect.stringContaining("@/components/easecraft/text-reveal"),
-      );
-    });
-  });
-
-  it("restores local state and persists subsequent control changes", async () => {
-    window.localStorage.setItem(
-      playgroundStorageKey,
-      serializePlaygroundStorage(
-        parsePlaygroundState({ component: "staggered-list", order: "reverse" }),
-      ),
+  it("says that nothing moves when the system asks for less motion", () => {
+    vi.stubGlobal("matchMedia", (query: string) =>
+      Object.assign(new EventTarget(), { matches: query.includes("reduced-motion") }),
     );
-    const view = render(createElement(PlaygroundWorkbench));
+    const timing = open("text-reveal", {}).region("Timing");
 
-    await waitFor(() => {
-      expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe("staggered-list");
-    });
-
-    fireEvent.change(view.getByLabelText("Duration"), { target: { value: "640" } });
-
-    expect(
-      decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey)),
-    ).toMatchObject({
-      component: "staggered-list",
-      duration: 640,
-      order: "reverse",
-    });
-  });
-
-  it("uses explicit shared state instead of stored state", () => {
-    window.localStorage.setItem(
-      playgroundStorageKey,
-      serializePlaygroundStorage(getDefaultPlaygroundState("staggered-list")),
-    );
-    const shared = parsePlaygroundState({ component: "motion-dialog", dismissible: false });
-    const view = render(<PlaygroundWorkbench initialState={shared} restoreFromStorage={false} />);
-
-    expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe("motion-dialog");
-    expect(
-      (view.getByLabelText("Dismiss with Escape or backdrop") as HTMLInputElement).checked,
-    ).toBe(false);
-  });
-
-  it("restores versioned state directly from the browser URL", async () => {
-    window.localStorage.setItem(
-      playgroundStorageKey,
-      serializePlaygroundStorage(getDefaultPlaygroundState("staggered-list")),
-    );
-    window.history.replaceState(
-      null,
-      "",
-      "/playground?v=1&component=motion-dialog&codeMode=token-override&duration=720&distance=24&easing=emphasized&reducedMotion=1&viewport=mobile&contrast=ink&dismissible=0",
-    );
-    const view = render(createElement(PlaygroundWorkbench));
-
-    await waitFor(() => {
-      expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe("motion-dialog");
-    });
-    expect((view.getByLabelText("Duration") as HTMLInputElement).value).toBe("720");
-    expect(view.getByRole("button", { name: "Token overrides" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(view.getByLabelText("Generated React code").textContent).toContain(
-      "duration: { normal: 720 }",
-    );
-    expect(
-      (view.getByLabelText("Dismiss with Escape or backdrop") as HTMLInputElement).checked,
-    ).toBe(false);
-  });
-
-  it("restores NumberTicker controls and templates from a shared URL", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/playground?v=1&component=number-ticker&codeMode=token-override&duration=720&easing=move&reducedMotion=0&viewport=mobile&contrast=ink&delay=80&from=-250&value=18750&locale=de-DE&prefix=EUR+&suffix=+total&announce=assertive",
-    );
-    const view = render(createElement(PlaygroundWorkbench));
-
-    await waitFor(() => {
-      expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe("number-ticker");
-    });
-
-    expect((view.getByLabelText("Target value") as HTMLInputElement).value).toBe("18750");
-    expect((view.getByLabelText("Start value") as HTMLInputElement).value).toBe("-250");
-    expect((view.getByLabelText("Prefix") as HTMLInputElement).value).toBe("EUR ");
-    expect((view.getByLabelText("Suffix") as HTMLInputElement).value).toBe(" total");
-    expect((view.getByLabelText("Locale") as HTMLSelectElement).value).toBe("de-DE");
-    expect(view.getByRole("button", { name: "Assertive" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(view.getByLabelText("Generated React code").textContent).toContain(
-      "duration: { normal: 720 }",
-    );
-  });
-
-  it("restores Animated Tabs behavior and templates from a shared URL", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/playground?v=1&component=animated-tabs&codeMode=copy-source&duration=640&distance=8&easing=move&reducedMotion=0&viewport=mobile&contrast=ink&activationMode=manual&orientation=vertical&loop=0&tab=metrics",
-    );
-    const view = render(createElement(PlaygroundWorkbench));
-
-    await waitFor(() => {
-      expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe("animated-tabs");
-    });
-
-    expect((view.getByLabelText("Active tab") as HTMLSelectElement).value).toBe("metrics");
-    expect(view.getByRole("button", { name: "Manual" }).getAttribute("aria-pressed")).toBe("true");
-    expect(view.getByRole("button", { name: "Vertical" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect((view.getByLabelText("Loop keyboard navigation") as HTMLInputElement).checked).toBe(
-      false,
-    );
-    expect(view.getByRole("tab", { name: "Metrics" }).getAttribute("aria-selected")).toBe("true");
-    expect(view.getByRole("tabpanel").textContent).toContain("Accessibility score");
-    expect(view.getByRole("button", { name: "Copy source" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(view.getByLabelText("Generated React code").textContent).toContain(
-      "@/components/easecraft/animated-tabs",
-    );
-  });
-
-  it("restores Animated Accordion expansion and templates from a shared URL", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/playground?v=1&component=animated-accordion&codeMode=copy-source&duration=640&easing=enter&reducedMotion=0&viewport=mobile&contrast=ink&accordionMode=multiple&collapsible=0&expanded=lifecycle,interruption",
-    );
-    const view = render(createElement(PlaygroundWorkbench));
-
-    await waitFor(() => {
-      expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe(
-        "animated-accordion",
-      );
-    });
-
-    expect(view.getByRole("button", { name: "Multiple" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect((view.getByLabelText("Allow all panels to close") as HTMLInputElement).disabled).toBe(
+    expect(timing.getByText("Your system asks for less motion, so nothing moves.")).toBeTruthy();
+    expect(timing.getByText("at once")).toBeTruthy();
+    expect(timing.getByRole<HTMLInputElement>("checkbox", { name: "Slow motion" }).disabled).toBe(
       true,
     );
-    expect(view.getByRole("region", { name: "Intrinsic height details" })).toBeTruthy();
-    expect(view.getByRole("region", { name: "Rapid reversal details" })).toBeTruthy();
-    expect(view.queryByRole("region", { name: "Linked semantics details" })).toBeNull();
-    expect(view.getByRole("button", { name: "Copy source" }).getAttribute("aria-pressed")).toBe(
-      "true",
+  });
+});
+
+it("shows the settings beside the stage when the timing was chosen below it", () => {
+  const { view } = open("text-reveal");
+  const [below, beside] = view
+    .getAllByRole("group", { name: "Show" })
+    .map((group) => within(group));
+  if (!below || !beside) throw new Error("Missing a switch");
+  fireEvent.click(below.getByRole("button", { name: "Timing" }));
+
+  expect(below.getByRole("button", { pressed: true }).textContent).toBe("Timing");
+  expect(beside.getByRole("button", { pressed: true }).textContent).toBe("Settings");
+  expect(beside.queryByRole("button", { name: "Timing" })).toBeNull();
+});
+
+describe("links and copies", () => {
+  it("keep the address and the last session up to date, and open both again", () => {
+    const { press, shared, view } = open("staggered-list", {});
+    expect(window.location.search).toBe("");
+
+    press("Last to first");
+    const expected = changePlaygroundState(getDefaultPlaygroundState("staggered-list"), {
+      order: "reverse",
+    });
+    expect(shared()).toEqual(expected);
+    expect(decodePlaygroundStorage(window.localStorage.getItem(playgroundStorageKey))).toEqual(
+      expected,
     );
-    expect(view.getByLabelText("Generated React code").textContent).toContain(
-      "@/components/easecraft/animated-accordion",
-    );
+
+    // Coming back to the page renders it from what the server knew, but the address is newer.
+    view.unmount();
+    expect(open("staggered-list", {}).code()).toContain('order="reverse"');
   });
 
-  it("restores a Toast Stack queue and templates from a shared URL", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/playground?v=1&component=toast-stack&codeMode=copy-source&duration=640&distance=24&easing=emphasized&reducedMotion=0&viewport=mobile&contrast=ink&toastLimit=1&toastTimeout=12000&swipeDirection=left&toasts=review,tokens",
-    );
-    const view = render(createElement(PlaygroundWorkbench));
-
-    await waitFor(() => {
-      expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe("toast-stack");
+  it("work without storage, which private windows can refuse", () => {
+    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("denied", "QuotaExceededError");
     });
+    const { press, shared } = open("text-reveal", {});
+    press("Letters");
 
-    expect((view.getByLabelText("Visible limit") as HTMLInputElement).value).toBe("1");
-    expect((view.getByLabelText("Auto-dismiss") as HTMLInputElement).value).toBe("12000");
-    expect((view.getByLabelText("Swipe direction") as HTMLSelectElement).value).toBe("left");
-    expect(view.getByRole("status", { name: "Notification queue status" }).textContent).toBe(
-      "2 active / 1 queued",
-    );
-    expect(view.getByText("Review required")).toBeTruthy();
-    expect(view.queryByText("Tokens updated")).toBeNull();
-    expect(view.getByRole("button", { name: "Copy source" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(view.getByLabelText("Generated React code").textContent).toContain(
-      "@/components/easecraft/toast-stack",
-    );
-
-    fireEvent.click(view.getByRole("button", { name: "Review" }));
-    expect(view.queryByText("Review required")).toBeNull();
-    expect(view.getByText("Tokens updated")).toBeTruthy();
+    expect(refuse).toHaveBeenCalled();
+    expect(shared()).toMatchObject({ split: "characters" });
+    refuse.mockRestore();
   });
 
-  it("restores Filter Grid selection and templates from a shared URL", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/playground?v=1&component=filter-grid&codeMode=copy-source&duration=640&distance=24&easing=emphasized&reducedMotion=0&viewport=mobile&contrast=ink&filter=feedback&stagger=90&preset=rise&order=reverse",
-    );
-    const view = render(createElement(PlaygroundWorkbench));
+  it("do not take anything along to another component", () => {
+    const list = open("staggered-list", {});
+    list.press("Last to first");
+    list.view.unmount();
+    window.history.replaceState(null, "", "/playground?v=1&component=filter-grid");
 
-    await waitFor(() => {
-      expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe("filter-grid");
-    });
-
-    expect(view.getByRole("button", { name: "Feedback" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(view.getByRole("status", { name: "Filter results" }).textContent).toBe(
-      "2 components / feedback",
-    );
-    expect((view.getByLabelText("Interval") as HTMLInputElement).value).toBe("90");
-    expect(view.getByRole("button", { name: "rise" }).getAttribute("aria-pressed")).toBe("true");
-    expect(view.getByRole("button", { name: "reverse" }).getAttribute("aria-pressed")).toBe("true");
-    expect(view.getByRole("button", { name: "Copy source" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(view.getByLabelText("Generated React code").textContent).toContain(
-      "@/components/easecraft/filter-grid",
-    );
+    expect(open("filter-grid", {}).code()).toBe(getDefaultCode("filter-grid"));
   });
 
-  it("restores Scroll Reveal observer settings and templates from a shared URL", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/playground?v=1&component=scroll-reveal&codeMode=copy-source&duration=640&distance=24&easing=emphasized&reducedMotion=0&viewport=mobile&contrast=ink&delay=80&preset=rise&once=0&threshold=0.4&revealMargin=late",
-    );
-    const view = render(createElement(PlaygroundWorkbench));
-
-    await waitFor(() => {
-      expect((view.getByLabelText("Preview") as HTMLSelectElement).value).toBe("scroll-reveal");
-    });
-
-    expect((view.getByLabelText("Delay") as HTMLInputElement).value).toBe("80");
-    expect((view.getByLabelText("Threshold") as HTMLInputElement).value).toBe("0.4");
-    expect((view.getByLabelText("Reveal only once") as HTMLInputElement).checked).toBe(false);
-    expect(view.getByRole("button", { name: "rise" }).getAttribute("aria-pressed")).toBe("true");
-    expect(view.getByRole("button", { name: "Late" }).getAttribute("aria-pressed")).toBe("true");
-    expect(view.getByRole("button", { name: "Copy source" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(view.getByLabelText("Generated React code").textContent).toContain(
-      "@/components/easecraft/scroll-reveal",
-    );
-  });
-
-  it("copies a versioned share link and keeps it synchronized", async () => {
-    const view = render(createElement(PlaygroundWorkbench));
-
-    fireEvent.change(view.getByLabelText("Duration"), { target: { value: "640" } });
-    fireEvent.click(view.getByRole("button", { name: "Copy source" }));
-    fireEvent.click(view.getByRole("button", { name: "Share" }));
-
-    await waitFor(() => {
-      expect(view.getByRole("status", { name: "Code copy status" }).textContent).toBe(
-        "Share link copied.",
-      );
-    });
-
-    const shareUrl = new URL(writeText.mock.calls.at(-1)?.[0] ?? "", window.location.origin);
-    expect(shareUrl.pathname).toBe("/playground");
-    expect(shareUrl.searchParams.get("v")).toBe("1");
-    expect(decodePlaygroundSearchParams(shareUrl.searchParams)).toMatchObject({
+  it("hold the chosen mode, with the code laid out for a file", async () => {
+    const state: PlaygroundState = changePlaygroundState(getDefaultPlaygroundState("toast-stack"), {
       codeMode: "copy-source",
-      duration: 640,
+      toastLimit: 4,
     });
-    expect(window.location.search).toBe(shareUrl.search);
+    const { press, view } = open("toast-stack", { toastLimit: 4 });
+    press("Copy source");
+    press("Copy link");
+    press("Copy install command");
+    press("Copy code");
+    await waitFor(() => {
+      expect(copied).toHaveBeenCalledTimes(3);
+    });
 
-    fireEvent.change(view.getByLabelText("Duration"), { target: { value: "720" } });
-    expect(decodePlaygroundSearchParams(new URLSearchParams(window.location.search))).toMatchObject(
-      {
-        duration: 720,
-      },
+    const [link = "", command, code] = copied.mock.calls.map(([text]) => text);
+    expect(decodePlaygroundSearchParams(new URL(link).searchParams)).toEqual(state);
+    expect(command).toBe(getPlaygroundInstallCommand(state));
+    expect(code).toBe(generatePlaygroundCode(state));
+    expect(view.getByRole("link", { name: "Copy them from the docs" }).getAttribute("href")).toBe(
+      "/components/toast-stack#delivery",
     );
+  });
+
+  it("tell whether something was copied", async () => {
+    const { press, view } = open("text-reveal");
+    press("Copy link");
+    expect(await view.findByText("The link is on your clipboard.")).toBeTruthy();
+
+    cleanup();
+    copied.mockRejectedValue(new Error("denied"));
+    const refused = open("text-reveal");
+    refused.press("Copy link");
+    expect(
+      await refused.view.findByText("Your browser did not let the link be copied."),
+    ).toBeTruthy();
   });
 });

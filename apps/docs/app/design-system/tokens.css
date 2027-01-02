@@ -112,7 +112,6 @@
   /* Layout. */
   --width-page: 80rem;
   --width-detail: 73.75rem;
-  --width-workbench: 92.5rem;
   --width-reading: 40rem;
   --height-header: 4.125rem;
   --height-stage: clamp(20rem, 40vw, 30rem);

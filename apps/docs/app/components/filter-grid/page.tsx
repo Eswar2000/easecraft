@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { FilterGridDemo } from "./filter-grid-demo";
@@ -216,10 +217,13 @@ export default function FilterGridPage() {
               Filter Grid
             </h1>
           </div>
-          <p className="doc-lead">
-            Narrows a collection down without a jump. What no longer matches leaves, what stays
-            closes up in the same order, and what comes back finds its old place.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              Narrows a collection down without a jump. What no longer matches leaves, what stays
+              closes up in the same order, and what comes back finds its old place.
+            </p>
+            <PlaygroundLink component="filter-grid" />
+          </div>
         </section>
 
         <FilterGridDemo />

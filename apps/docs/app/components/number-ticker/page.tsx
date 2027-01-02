@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { NumberTickerDemo } from "./number-ticker-demo";
@@ -49,11 +50,14 @@ export default function NumberTickerPage() {
               Number Ticker
             </h1>
           </div>
-          <p className="doc-lead">
-            Animate changing values without exposing every intermediate frame to assistive
-            technology. Formatting stays locale-aware and rapid updates continue from the last
-            painted value.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              Animate changing values without exposing every intermediate frame to assistive
+              technology. Formatting stays locale-aware and rapid updates continue from the last
+              painted value.
+            </p>
+            <PlaygroundLink component="number-ticker" />
+          </div>
         </section>
 
         <NumberTickerDemo />

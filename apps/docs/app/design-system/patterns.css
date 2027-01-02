@@ -49,6 +49,13 @@
   text-wrap: balance;
 }
 
+/* A lead with something to press below it. */
+.doc-intro {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-5);
+}
+
 .doc-lead {
   max-width: var(--width-reading);
   margin: 0;
@@ -143,6 +150,10 @@
   transition:
     color var(--duration-instant) ease-out,
     background-color var(--duration-instant) ease-out;
+}
+
+a.doc-button {
+  text-decoration: none;
 }
 
 .doc-button-primary {

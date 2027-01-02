@@ -4,8 +4,9 @@ import { MotionProvider, useReducedMotion } from "easecraft";
 import { defaultMotionTokens, type MotionTokenOverrides } from "easecraft-tokens";
 import { useId } from "react";
 
+import { Switch } from "../design-system/switch";
 import type { CatalogEntry } from "./catalog";
-import { specimens, Switch } from "./specimens";
+import { specimens } from "./specimens";
 
 const slowdown = 4;
 const slow = <Name extends string>(tokens: Readonly<Record<Name, number>>) =>

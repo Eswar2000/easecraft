@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { AnimatedAccordionDemo } from "./animated-accordion-demo";
@@ -109,10 +110,13 @@ export default function AnimatedAccordionPage() {
               Animated Accordion
             </h1>
           </div>
-          <p className="doc-lead">
-            A stack of headings that open in place. Each panel is measured, so it opens to the
-            height of its own content, and everything below moves down to make room.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              A stack of headings that open in place. Each panel is measured, so it opens to the
+              height of its own content, and everything below moves down to make room.
+            </p>
+            <PlaygroundLink component="animated-accordion" />
+          </div>
         </section>
 
         <AnimatedAccordionDemo />

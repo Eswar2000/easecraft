@@ -261,9 +261,6 @@ export function NumberTickerDemo() {
               <span aria-hidden="true" />
               Reduce motion
             </label>
-            <a className="doc-link" href="/playground?v=1&component=number-ticker">
-              Use your own numbers
-            </a>
           </div>
         </div>
         <dl className="doc-notes">

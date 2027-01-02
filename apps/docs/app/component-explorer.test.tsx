@@ -5,10 +5,9 @@ import { componentSlugs, getComponent, type ComponentSlug } from "easecraft-regi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { ComponentExplorer } from "./component-explorer";
-import {
-  decodePlaygroundSearchParams,
-  encodePlaygroundSearchParams,
-} from "./playground/playground-persistence";
+import { writeField } from "./playground/fields";
+import { decodePlaygroundSearchParams } from "./playground/playground-persistence";
+import { getPlaygroundFields, toSettings } from "./playground/playground-state";
 
 // Splitting text needs both, and jsdom has neither.
 beforeEach(() => {
@@ -139,12 +138,22 @@ it.each(componentSlugs)("takes each setting of %s along to the playground", (slu
 
   for (const choice of choices) {
     fireEvent.click(choice);
-    const href = within(controls).getByRole("link", { name: "More settings" }).getAttribute("href");
+    const href = within(controls)
+      .getByRole("link", { name: "Open in Playground" })
+      .getAttribute("href");
     const sent = new URL(href ?? "", window.location.href).searchParams;
     const state = decodePlaygroundSearchParams(sent);
     if (!state) throw new Error(`The playground rejects ${href ?? ""}`);
-    const received = encodePlaygroundSearchParams(state);
-    expect([...sent].map(([name]) => [name, received.get(name)])).toEqual([...sent]);
+    const received = toSettings(state);
+    expect(sent.get("component")).toBe(slug);
+    for (const [name, field] of Object.entries(getPlaygroundFields(slug))) {
+      const value = received[name];
+      if (sent.has(name) && value !== undefined) {
+        expect(writeField(field, value, received), name).toBe(sent.get(name));
+      }
+    }
+    // Everything else would get lost on the way.
+    expect([...sent.keys()].filter((name) => !(name in received) && name !== "v")).toEqual([]);
     seen.add(sent.toString());
   }
 

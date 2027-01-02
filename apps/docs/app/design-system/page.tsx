@@ -147,7 +147,7 @@ const controls: readonly (readonly [
           data-force={force}
           href="#states"
         >
-          Playground
+          Components
         </a>
       ),
   ],

@@ -31,10 +31,12 @@ import {
   type ReactNode,
 } from "react";
 
+import { Switch } from "../design-system/switch";
+
 /*
  * One specimen per component. Each says in words what it is doing, so its behavior is clear without
- * its documentation. Its controls are props the component really has, and "More settings" takes
- * their values along to the playground.
+ * its documentation. Its controls are props the component really has, and "Open in Playground"
+ * takes their values along.
  */
 
 function Controls({
@@ -56,7 +58,7 @@ function Controls({
       <div className="doc-controls-end">
         {action}
         <a className="doc-link" href={`/playground?${query}`}>
-          More settings
+          Open in Playground
         </a>
       </div>
     </div>
@@ -94,33 +96,6 @@ function Choice<Option extends string>({
         ))}
       </div>
     </div>
-  );
-}
-
-export function Switch({
-  checked,
-  disabled = false,
-  label,
-  onChange,
-}: {
-  readonly checked: boolean;
-  readonly disabled?: boolean;
-  readonly label: string;
-  readonly onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className="doc-switch">
-      <input
-        checked={checked}
-        disabled={disabled}
-        type="checkbox"
-        onChange={(event) => {
-          onChange(event.currentTarget.checked);
-        }}
-      />
-      <span aria-hidden="true" />
-      {label}
-    </label>
   );
 }
 
@@ -299,7 +274,7 @@ function ScrollRevealSpecimen() {
           distance: defaultMotionTokens.distance.large.toString(),
           duration: defaultMotionTokens.duration.slow.toString(),
           once: repeats === "once" ? "1" : "0",
-          revealMargin: "late",
+          revealMargin: "-30",
           threshold: "0",
         }}
       >

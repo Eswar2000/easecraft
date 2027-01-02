@@ -1,29 +1,45 @@
+import { getComponent } from "easecraft-registry";
 import type { Metadata } from "next";
 
 import { SiteHeader } from "../site-header";
+import { PlaygroundDoor } from "./playground-door";
+import {
+  decodePlaygroundSearchParams,
+  encodePlaygroundSearchParams,
+  type PlaygroundSearchParams,
+} from "./playground-persistence";
 import { PlaygroundWorkbench } from "./playground-workbench";
 
-export const metadata: Metadata = {
-  title: "Motion Playground | Easecraft",
-  description: "Tune accessible Easecraft motion and generate validated React code.",
-};
+interface PlaygroundPageProps {
+  readonly searchParams: Promise<PlaygroundSearchParams>;
+}
 
-export default function PlaygroundPage() {
+export async function generateMetadata({ searchParams }: PlaygroundPageProps): Promise<Metadata> {
+  const state = decodePlaygroundSearchParams(await searchParams);
+  const name = state && getComponent(state.component).name;
+
+  return {
+    title: name ? `${name} in the Playground | Easecraft` : "Playground | Easecraft",
+    description: name
+      ? `Tune ${name}, watch it move, and take the React code with you.`
+      : "Tune Easecraft components, watch them move, and take the React code with you.",
+  };
+}
+
+export default async function PlaygroundPage({ searchParams }: PlaygroundPageProps) {
+  const state = decodePlaygroundSearchParams(await searchParams);
+
   return (
-    <div className="site-shell">
+    <div className={`site-shell doc-page ${state ? "bench-page" : ""}`.trim()}>
       <SiteHeader page="playground" />
-
-      <main className="playground-main">
-        <section className="explorer-heading" aria-labelledby="playground-title">
-          <div>
-            <p className="eyebrow">Playground / Version 01</p>
-            <h1 id="playground-title">Motion workbench</h1>
-          </div>
-          <p className="heading-note">Tune real components. Generate only validated React.</p>
-        </section>
-
-        <PlaygroundWorkbench />
-      </main>
+      {state ? (
+        <PlaygroundWorkbench
+          initialState={state}
+          key={encodePlaygroundSearchParams(state).toString()}
+        />
+      ) : (
+        <PlaygroundDoor />
+      )}
     </div>
   );
 }

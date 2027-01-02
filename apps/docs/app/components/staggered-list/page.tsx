@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PlaygroundLink } from "../../playground/playground-link";
 import { SiteHeader } from "../../site-header";
 import { ComponentDeliveryPanel } from "../component-delivery-panel";
 import { StaggeredListDemo } from "./staggered-list-demo";
@@ -54,10 +55,13 @@ export default function StaggeredListPage() {
               Staggered List
             </h1>
           </div>
-          <p className="doc-lead">
-            Insert, remove, and reorder keyed data while preserving semantic list markup, DOM
-            identity, and keyboard focus. Long sequences stay bounded by a maximum stagger span.
-          </p>
+          <div className="doc-intro">
+            <p className="doc-lead">
+              Insert, remove, and reorder keyed data while preserving semantic list markup, DOM
+              identity, and keyboard focus. Long sequences stay bounded by a maximum stagger span.
+            </p>
+            <PlaygroundLink component="staggered-list" />
+          </div>
         </section>
 
         <StaggeredListDemo />

@@ -1,0 +1,1167 @@
+/*
+ * The playground: settings, stage and code for one component. The name and the code stand on ink and
+ * frame the rest, which is paper. A vermilion bar marks what was changed, in the settings and in the
+ * code alike. Everything shared with other pages comes from design-system/patterns.css.
+ *
+ * On wide windows all three stand side by side. On others the stage stays in view, and one of the
+ * others opens beside or below it. The page itself never scrolls, only its parts do, unless the
+ * window is very low. Sizes are in em, so enlarged text gets the layout that has room for it.
+ */
+
+.bench-page {
+  display: grid;
+  height: 100dvh;
+  min-height: 34rem;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.bench-page .site-header {
+  padding-inline: var(--space-5);
+}
+
+.bench {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  grid-template:
+    "band band band" auto
+    "settings stage code" minmax(0, 1fr)
+    "settings timing code" auto
+    / 20.5rem minmax(0, 1fr) minmax(24rem, 30%);
+}
+
+.bench :is(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.bench-settings > h2,
+.bench-stage > h2,
+.bench-code > h2,
+.bench-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Ink: the name, and the code below it */
+
+/* The scheme is for scrollbars, which would be glaring white otherwise. */
+.bench-band,
+.bench-code {
+  --color-focus: var(--color-focus-inverse);
+
+  color: var(--color-text-inverse);
+  background: var(--color-surface-inverse);
+  color-scheme: dark;
+}
+
+.bench-band {
+  display: flex;
+  grid-area: band;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--rule-frame);
+}
+
+.bench-band h1 {
+  font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+.bench-band-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.bench :is(.bench-band, .bench-code) .doc-button:not(:hover, :active, [data-success]) {
+  border-color: var(--color-text-inverse-muted);
+  color: var(--color-text-inverse);
+  background: none;
+}
+
+/* The usual highlighter stroke would run behind white text here. */
+@media (hover: hover) {
+  .bench :is(.bench-band, .bench-code) .doc-link:hover {
+    color: var(--color-text);
+    background: var(--color-hover);
+  }
+}
+
+/* Labels here are written the way they should read. */
+.bench .doc-segmented button {
+  padding-inline: var(--space-3);
+  text-transform: none;
+}
+
+/* Settings */
+
+.bench-settings {
+  position: relative;
+  grid-area: settings;
+  overflow-y: auto;
+  border-right: var(--rule-frame);
+}
+
+.bench-group {
+  border-bottom: var(--rule-frame);
+}
+
+/* The heading stays while its settings pass under it. */
+.bench-group > summary {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-5);
+  background: var(--color-page);
+  cursor: pointer;
+  list-style: none;
+}
+
+.bench-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bench-group > summary::after {
+  margin-left: auto;
+  color: var(--color-accent-text);
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  line-height: 1;
+  content: "+";
+}
+
+.bench-group[open] > summary::after {
+  content: "\2212";
+}
+
+@media (hover: hover) {
+  .bench-group > summary:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.bench-group > summary:focus-visible {
+  outline-offset: -5px;
+}
+
+.bench-group h3 {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+.bench-group > summary span {
+  color: var(--color-accent-text);
+  font-size: var(--text-supporting);
+  font-weight: var(--weight-strong);
+}
+
+.bench-group-settings {
+  display: grid;
+  gap: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+.bench-setting {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-inline: var(--space-5);
+}
+
+.bench-setting[data-changed]::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.25rem;
+  background: var(--color-accent);
+  content: "";
+}
+
+.bench-setting-label {
+  padding-right: var(--space-6);
+  font-size: var(--text-supporting);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-control);
+}
+
+.bench-hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.bench-icon-button {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  place-items: center;
+}
+
+@media (hover: hover) {
+  .bench-icon-button:hover:enabled {
+    background: var(--color-hover);
+  }
+}
+
+.bench-icon-button:active:enabled {
+  background: var(--color-active);
+}
+
+.bench-icon-button:disabled {
+  color: var(--color-border);
+  cursor: not-allowed;
+}
+
+.bench-icon-button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* In the corner, so that a label never moves when its setting changes. */
+.bench-setting-reset {
+  position: absolute;
+  top: -0.375rem;
+  right: var(--space-4);
+  color: var(--color-accent-text);
+}
+
+.doc-switch ~ .bench-setting-reset {
+  top: 0.25rem;
+}
+
+.bench-setting > .doc-switch {
+  padding-right: var(--space-6);
+}
+
+.bench-setting :is(.doc-segmented, .bench-easings) {
+  width: 100%;
+}
+
+.bench-setting .doc-segmented button {
+  flex: 1 0 auto;
+  padding-inline: var(--space-2);
+}
+
+.bench-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--height-control);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--text-supporting);
+  line-height: var(--leading-control);
+}
+
+textarea.bench-input {
+  display: block;
+  resize: vertical;
+}
+
+.bench-input[type="number"] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A ruler. The line runs from the lowest value to the one that is set, and the vermilion mark is
+   where the component stands by itself. Both are measured between the centers of the thumb. */
+
+.bench-range {
+  display: grid;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.bench-range input[type="range"] {
+  --thumb: 0.75rem;
+  --way: 100% - var(--thumb);
+
+  width: 100%;
+  height: var(--height-control);
+  margin: 0;
+  background:
+    linear-gradient(var(--color-text) 0 0) calc(var(--thumb) / 2) 45% /
+      calc(var(--at) * (var(--way))) 2px no-repeat,
+    linear-gradient(var(--color-border) 0 0) calc(var(--thumb) / 2) 45% / calc(var(--way)) 1px
+      no-repeat,
+    repeating-linear-gradient(90deg, var(--color-border) 0 1px, transparent 1px 10%)
+      calc(var(--thumb) / 2) 72% / calc(var(--way) + 1px) 0.3125rem no-repeat;
+  appearance: none;
+  cursor: pointer;
+}
+
+.bench-range input[data-standard] {
+  background:
+    linear-gradient(var(--color-accent) 0 0)
+      calc(var(--thumb) / 2 - 1.5px + var(--standard) * (var(--way) + 3px)) 88% / 3px 0.75rem
+      no-repeat,
+    linear-gradient(var(--color-text) 0 0) calc(var(--thumb) / 2) 45% /
+      calc(var(--at) * (var(--way))) 2px no-repeat,
+    linear-gradient(var(--color-border) 0 0) calc(var(--thumb) / 2) 45% / calc(var(--way)) 1px
+      no-repeat,
+    repeating-linear-gradient(90deg, var(--color-border) 0 1px, transparent 1px 10%)
+      calc(var(--thumb) / 2) 72% / calc(var(--way) + 1px) 0.3125rem no-repeat;
+}
+
+.bench-range input::-webkit-slider-runnable-track {
+  height: 1.375rem;
+  margin-top: -0.25rem;
+}
+
+.bench-range input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: 1.375rem;
+  border: 1px solid var(--color-text);
+  border-radius: 0;
+  background: var(--color-text);
+  appearance: none;
+}
+
+.bench-range input::-moz-range-thumb {
+  width: calc(var(--thumb) - 2px);
+  height: 1.25rem;
+  border: 1px solid var(--color-text);
+  border-radius: 0;
+  background: var(--color-text);
+  transform: translateY(-0.125rem);
+}
+
+@media (hover: hover) {
+  .bench-range input:hover::-webkit-slider-thumb {
+    background: var(--color-hover);
+  }
+
+  .bench-range input:hover::-moz-range-thumb {
+    background: var(--color-hover);
+  }
+}
+
+.bench-range input:active::-webkit-slider-thumb {
+  background: var(--color-active);
+}
+
+.bench-range input:active::-moz-range-thumb {
+  background: var(--color-active);
+}
+
+.bench-amount {
+  display: grid;
+  align-items: center;
+  gap: var(--space-2);
+  grid-template-columns: 4rem 1.25rem;
+  font-size: var(--text-supporting);
+}
+
+.bench-amount .bench-input {
+  padding-inline: var(--space-2);
+  text-align: right;
+  appearance: textfield;
+}
+
+.bench-amount .bench-input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.bench-amount span {
+  color: var(--color-text-muted);
+}
+
+/* Easings are chosen by their course. */
+
+.bench-easings {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bench-easings button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  margin: -1px 0 0 -1px;
+  padding: var(--space-2) var(--space-1);
+  border: solid var(--color-border);
+  border-width: 1px 0 0 1px;
+  border-radius: 0;
+  background: none;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-control);
+  overflow-wrap: anywhere;
+}
+
+.bench-easings svg {
+  width: 2.625rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+@media (hover: hover) {
+  .bench-easings button:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+.bench-easings button:active {
+  color: var(--color-text);
+  background: var(--color-active);
+}
+
+.bench-easings button[aria-pressed="true"] {
+  color: var(--color-text-inverse);
+  background: var(--color-selected);
+}
+
+/* Which of the items */
+
+.bench-picks {
+  display: grid;
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.bench-picks label {
+  display: grid;
+  min-height: var(--height-control);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  grid-template-columns: auto minmax(0, 1fr);
+  font-size: var(--text-supporting);
+  line-height: var(--leading-control);
+  cursor: pointer;
+}
+
+.bench-picks label + label {
+  border-top: var(--rule-row);
+}
+
+.bench-picks input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-selected);
+}
+
+@media (hover: hover) {
+  .bench-picks label:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+/* The items themselves, one joined table */
+
+.bench-items {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.bench-items ol {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.bench-items li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.bench-items li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.bench-items .bench-input {
+  border: 0;
+  background: none;
+  font-weight: var(--weight-strong);
+}
+
+.bench-items textarea.bench-input {
+  grid-column: 1 / -1;
+  padding-top: 0;
+  font-weight: inherit;
+  resize: none;
+}
+
+.bench-items .bench-input:focus-visible {
+  outline-offset: -3px;
+}
+
+.bench-items .bench-icon-button {
+  margin-right: var(--space-1);
+}
+
+/* Stage */
+
+.bench-stage {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-area: stage;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.bench-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--rule-frame);
+  background: var(--color-surface);
+}
+
+.bench-toolbar > .doc-button {
+  margin-left: auto;
+}
+
+.bench-swatches {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.bench-swatches button {
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-secondary);
+}
+
+.bench-swatches button:focus-visible {
+  outline-color: var(--color-focus);
+  outline-offset: 2px;
+}
+
+.bench-swatches button[data-contrast="ink"] {
+  color: var(--color-text-inverse);
+  background: var(--color-surface-inverse);
+}
+
+.bench-swatches button[data-contrast="signal"] {
+  background: var(--color-accent);
+}
+
+.bench-swatches button[aria-pressed="true"]::after {
+  position: absolute;
+  inset: 0.3125rem;
+  border: 3px solid currentColor;
+  content: "";
+}
+
+/* The ruled ground of every stage. Each scheme below swaps the roles that colors play on it, so what
+   stands there does not have to know about backgrounds. Rules are mixed from those roles, which is
+   why they are repeated here. */
+
+.bench-canvas {
+  --rule-frame: 1px solid var(--color-border-strong);
+  --rule-section: 2px solid var(--color-border-strong);
+
+  display: grid;
+  min-height: 0;
+  justify-items: center;
+  color: var(--color-text);
+  background:
+    linear-gradient(var(--color-guide-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-guide-line) 1px, transparent 1px),
+    var(--color-surface-secondary);
+  background-size: var(--grid-pitch) var(--grid-pitch);
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+
+.bench-canvas[data-contrast="ink"] {
+  --color-accent-text: var(--color-accent);
+  --color-action: var(--paper);
+  --color-border: var(--color-text-inverse-muted);
+  --color-border-strong: var(--paper);
+  --color-divider: var(--color-divider-inverse);
+  --color-focus: var(--color-focus-inverse);
+  --color-guide-text: var(--color-guide);
+  --color-hover-quiet: rgb(255 255 255 / 18%);
+  --color-selected: var(--paper);
+  --color-surface: var(--ink);
+  --color-surface-disabled: var(--ink);
+  --color-surface-raised: var(--ink);
+  --color-surface-secondary: var(--ink);
+  --color-text: var(--paper);
+  --color-text-inverse: var(--ink);
+  --color-text-muted: var(--color-text-inverse-muted);
+  --color-text-secondary: var(--color-text-inverse-muted);
+
+  color-scheme: dark;
+}
+
+.bench-canvas[data-contrast="signal"] {
+  --color-accent: var(--ink);
+  --color-accent-text: var(--ink);
+  --color-active: var(--paper);
+  --color-border: var(--ink);
+  --color-divider: var(--ink);
+  --color-focus: var(--ink);
+  --color-guide: var(--ink);
+  --color-guide-line: rgb(23 23 21 / 12%);
+  --color-guide-text: var(--ink);
+  --color-hover-quiet: var(--yellow);
+  --color-surface: var(--signal);
+  --color-surface-disabled: var(--signal);
+  --color-surface-raised: var(--signal);
+  --color-surface-secondary: var(--signal);
+  --color-text-muted: var(--ink);
+  --color-text-secondary: var(--ink);
+}
+
+/* Stands in for the window: whatever is fixed, such as a dialog or a notice, stays inside. */
+.bench-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  contain: layout;
+  isolation: isolate;
+}
+
+.bench-frame-content {
+  display: grid;
+  height: 100%;
+  overflow: auto;
+  container-type: size;
+  grid-template: minmax(min-content, 1fr) / minmax(0, 1fr);
+}
+
+/* A dimension line, as in a technical drawing. */
+.bench-width {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-1);
+  color: var(--color-guide-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--leading-control);
+}
+
+.bench-width::before,
+.bench-width::after {
+  height: 0.625rem;
+  flex: 1;
+  background: linear-gradient(var(--color-guide) 0 0) 0 50% / 100% 1px no-repeat;
+  content: "";
+}
+
+.bench-width::before {
+  border-left: 1px solid var(--color-guide);
+}
+
+.bench-width::after {
+  border-right: 1px solid var(--color-guide);
+}
+
+.bench-canvas[data-viewport="mobile"] > * {
+  width: min(100%, 390px);
+}
+
+.bench-canvas[data-viewport="tablet"] > * {
+  width: min(100%, 768px);
+}
+
+.bench-canvas:not([data-viewport="desktop"]) .bench-frame {
+  outline: 1px solid var(--color-guide);
+}
+
+/* Timing */
+
+.bench-timing {
+  min-width: 0;
+  container-type: inline-size;
+  grid-area: timing;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: var(--rule-section);
+}
+
+.bench-timing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+}
+
+.bench-timing h2 {
+  margin-right: auto;
+  font-size: 1.1875rem;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-heading);
+}
+
+.bench-chart {
+  --label: 11.5rem;
+}
+
+.bench-chart ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bench-chart li {
+  display: grid;
+  align-items: center;
+  gap: 0 var(--space-4);
+  grid-template-columns: var(--label) minmax(0, 1fr);
+}
+
+.bench-chart li + li {
+  padding-top: var(--space-2);
+}
+
+.bench-chart li p {
+  display: grid;
+  font-size: var(--text-label);
+  line-height: var(--leading-control);
+}
+
+.bench-chart li p span {
+  color: var(--color-text-muted);
+}
+
+.bench-plot {
+  position: relative;
+  height: max(2.75rem, 5.5rem - 1.25rem * (var(--tracks) - 1));
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.bench-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+.bench-plot path {
+  vector-effect: non-scaling-stroke;
+}
+
+.bench-plot .bench-plot-guides {
+  shape-rendering: crispEdges;
+  stroke: var(--color-guide);
+  stroke-width: 1;
+}
+
+.bench-plot i {
+  position: absolute;
+  bottom: -1px;
+  width: 0.25rem;
+  height: 0.625rem;
+  background: var(--color-accent);
+}
+
+/* Runs along while the stage plays. It is as wide as its way, and comes in from the left to rest
+   inside the chart. If it ended outside, even unseen, the page would get wider and scroll. */
+.bench-plot b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-right: 2px solid var(--color-accent);
+  pointer-events: none;
+  animation: bench-run linear both;
+}
+
+@keyframes bench-run {
+  from {
+    transform: translateX(-100%);
+  }
+
+  99% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+.bench-chart-scale {
+  position: relative;
+  height: 1.25rem;
+  margin: 0 0 0 calc(var(--label) + var(--space-4)) !important;
+  color: var(--color-guide-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.bench-chart-scale span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.bench-chart-scale span:first-child {
+  transform: none;
+}
+
+.bench-chart-scale span:last-child {
+  transform: translateX(-100%);
+}
+
+/* The last one is the one to read, so it gets the room. */
+@container (max-width: 30rem) {
+  .bench-chart-scale span:nth-last-child(2) {
+    display: none;
+  }
+}
+
+.bench-still {
+  flex-basis: 100%;
+  order: 1;
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting);
+}
+
+/* Code */
+
+.bench-code {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  grid-area: code;
+  gap: var(--space-3);
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+/* None of them may give way when the code is longer than the window. */
+.bench-code > * {
+  flex: none;
+}
+
+.bench-code p {
+  color: var(--color-text-inverse-muted);
+  font-size: var(--text-supporting);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.bench-code .doc-link {
+  color: var(--color-text-inverse);
+}
+
+.bench-code .doc-segmented {
+  width: 100%;
+  border-color: var(--color-text-inverse-muted);
+  background: none;
+}
+
+.bench-code .doc-segmented button {
+  flex: 1 0 auto;
+  padding-inline: var(--space-2);
+  border-color: var(--color-text-inverse-muted);
+  color: var(--color-text-inverse);
+}
+
+@media (hover: hover) {
+  .bench-code .doc-segmented button:hover {
+    color: var(--color-text);
+  }
+}
+
+.bench-code .doc-segmented button[aria-pressed="true"] {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.bench-code pre {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-label);
+  line-height: var(--leading-code);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bench-command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-divider-inverse);
+  font-size: var(--text-label);
+}
+
+.bench-command code span {
+  display: inline-block;
+}
+
+/* Within reach however far down the code someone is. */
+.bench-source .bench-command {
+  position: sticky;
+  z-index: 1;
+  top: calc(-1 * var(--space-4));
+  background: var(--color-surface-inverse);
+}
+
+/* Long lines wrap under themselves, so none has to be scrolled to. */
+.bench-source pre span {
+  position: relative;
+  display: block;
+  padding-left: calc((var(--indent) + 2) * 1ch);
+  text-indent: calc((var(--indent) + 2) * -1ch);
+}
+
+.bench-source pre span[data-changed]::before {
+  position: absolute;
+  inset: 0 auto 0 calc(-1 * var(--space-5));
+  width: 0.25rem;
+  background: var(--color-accent);
+  content: "";
+}
+
+/* Medium: settings and code take turns beside the stage, which keeps its timing. */
+
+.bench-views {
+  display: none;
+}
+
+@media (max-width: 74.99em) {
+  .bench {
+    grid-template:
+      "band band" auto
+      "views stage" auto
+      "panel stage" minmax(0, 1fr)
+      "panel timing" auto
+      / 20rem minmax(0, 1fr);
+  }
+
+  .bench-views {
+    display: block;
+    grid-area: views;
+    padding: var(--space-2) var(--space-4);
+    border-right: var(--rule-frame);
+    border-bottom: var(--rule-frame);
+    background: var(--color-surface);
+  }
+
+  .bench-views .doc-segmented {
+    width: 100%;
+  }
+
+  .bench-views .doc-segmented button {
+    flex: 1;
+  }
+
+  .bench-views > :first-child {
+    display: none;
+  }
+
+  .bench :is(.bench-settings, .bench-code) {
+    grid-area: panel;
+  }
+
+  .bench[data-view="code"] .bench-settings,
+  .bench:not([data-view="code"]) .bench-code {
+    display: none;
+  }
+
+  .bench-toolbar {
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .bench-toolbar .doc-segmented button {
+    padding-inline: 0.625rem;
+  }
+}
+
+/* Low, as on many laptops: everything moves a little closer, and the timing leaves most of its height
+   to the stage. */
+
+@media (min-width: 48em) and (max-height: 48em) {
+  .bench {
+    --height-control: 2.25rem;
+  }
+
+  .bench-band {
+    padding-block: var(--space-2);
+  }
+
+  .bench-timing {
+    padding-block: var(--space-1) var(--space-2);
+  }
+
+  .bench-plot {
+    height: max(2.125rem, 4rem - 1rem * (var(--tracks) - 1));
+  }
+
+  .bench-chart li + li {
+    padding-top: var(--space-1);
+  }
+}
+
+/* Narrow: the stage stays on top, and one of the others opens below it. */
+
+@media (max-width: 47.99em) {
+  .bench-page .site-header,
+  .bench-band {
+    padding-inline: var(--space-4);
+  }
+
+  .bench {
+    grid-template:
+      "band" auto
+      "stage" auto
+      "views" auto
+      "panel" minmax(0, 1fr)
+      / minmax(0, 1fr);
+  }
+
+  .bench-band {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+
+  .bench-band h1 {
+    min-width: 0;
+    flex: 1;
+    font-size: 1.375rem;
+  }
+
+  .bench-band .doc-button {
+    width: var(--height-control);
+    padding: 0;
+  }
+
+  .bench-band .doc-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* No phone has room to show more than a phone. */
+  .bench-viewports {
+    display: none;
+  }
+
+  .bench-canvas {
+    height: clamp(15rem, 37dvh, 26rem);
+  }
+
+  .bench-views {
+    border-right: 0;
+    border-block: var(--rule-section);
+  }
+
+  .bench-views > :first-child {
+    display: flex;
+  }
+
+  .bench-views > :last-child {
+    display: none;
+  }
+
+  .bench .bench-timing {
+    overflow-y: auto;
+    grid-area: panel;
+    border: 0;
+  }
+
+  .bench-settings {
+    border-right: 0;
+  }
+
+  /* The switch above already says it. */
+  .bench-timing h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .bench-timing-head {
+    justify-content: space-between;
+  }
+
+  .bench:not([data-view="settings"]) .bench-settings,
+  .bench:not([data-view="timing"]) .bench-timing {
+    display: none;
+  }
+
+  .bench-chart li {
+    gap: var(--space-1);
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: var(--space-3);
+  }
+
+  .bench-chart li p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+  }
+
+  .bench-chart .bench-chart-scale {
+    margin-left: 0 !important;
+  }
+}
+
+/* Too low for a panel of its own. The page scrolls instead. */
+@media (max-width: 47.99em) and (max-height: 42em) {
+  .bench-page {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .bench {
+    grid-template-rows: auto auto auto minmax(auto, 1fr);
+  }
+}
