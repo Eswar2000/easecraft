@@ -216,7 +216,7 @@ it.each(viewFields.contrast.options)(
     checkLabel(".bench-group-count", page);
     checkLabel(".bench-chart li p span", page);
     checkLabel(".bench-source pre", code);
-    checkLabel(".bench-code-note", code);
+    checkLabel(".bench-file-key", code);
     checkLabel(".bench-grid-count", stage);
     checkLabel(".bench-grid-cells small", stage);
     checkFocus(".bench-range input", page);

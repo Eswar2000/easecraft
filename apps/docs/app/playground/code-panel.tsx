@@ -61,31 +61,33 @@ export function CodePanel({
       )}
       <div className="bench-source">
         <div className="bench-command">
-          <code>example.tsx</code>
+          <div className="bench-file">
+            <code>example.tsx</code>
+            {lines.some(({ changed }) => changed) && (
+              <span className="bench-file-key">Your changes</span>
+            )}
+          </div>
           <CopyButton getText={() => generatePlaygroundCode(state)} what="code">
             Copy
           </CopyButton>
         </div>
-        {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- From here, the arrow keys scroll the panel. */}
+        {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- A scroll area must take keyboard focus. */}
         <pre aria-label="Code" role="group" tabIndex={0}>
           <code>
-            {lines.map(({ changed, text }, index) => (
-              <span
-                data-changed={changed || undefined}
-                key={index}
-                style={{ "--indent": text.search(/\S|$/u) } as CSSProperties}
-              >
-                {text}
-                {"\n"}
-              </span>
-            ))}
+            {lines.map(({ changed, text }, index) => {
+              const Line = changed ? "mark" : "span";
+
+              return (
+                <Line key={index} style={{ "--indent": text.search(/\S|$/u) } as CSSProperties}>
+                  {text}
+                  {"\n"}
+                </Line>
+              );
+            })}
           </code>
         </pre>
         {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
       </div>
-      {lines.some(({ changed }) => changed) && (
-        <p className="bench-code-note">The marked lines are your settings.</p>
-      )}
     </>
   );
 }

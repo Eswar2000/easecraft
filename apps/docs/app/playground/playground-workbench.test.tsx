@@ -444,6 +444,21 @@ it("shows the settings beside the stage when the timing was chosen below it", ()
   expect(beside.queryByRole("button", { name: "Timing" })).toBeNull();
 });
 
+it("marks what the settings changed in the code, and explains the marks above it", () => {
+  const { press, view } = open("text-reveal", {});
+  const code = view.getByRole("group", { name: "Code" });
+  const marked = () =>
+    [...code.querySelectorAll("mark")].map(({ textContent }) => textContent.trim());
+  expect(marked()).toEqual([]);
+  expect(view.queryByText("Your changes")).toBeNull();
+
+  press("Letters");
+  expect(marked()).toEqual(['<TextReveal split="characters">']);
+  // Before the code, where it does not scroll away with it.
+  const order = view.getByText("Your changes").compareDocumentPosition(code);
+  expect(order).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
 describe("links and copies", () => {
   it("keep the address and the last session up to date, and open both again", () => {
     const { press, shared, unfold, view } = open("staggered-list", {});

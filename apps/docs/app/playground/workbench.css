@@ -34,6 +34,17 @@
     / var(--settings) minmax(0, 1fr) minmax(24rem, 30%);
 }
 
+/* Scrollbars are only a narrow thumb on whatever is behind them. On a stage, that can be another
+   color, which is why it is set again there. */
+.bench,
+.bench-canvas {
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.bench * {
+  scrollbar-width: thin;
+}
+
 .bench :is(h1, h2, h3, p) {
   margin: 0;
 }
@@ -889,10 +900,9 @@ textarea.bench-input {
   grid-area: code;
   gap: var(--space-3);
   overflow-y: auto;
-  padding: var(--space-4) var(--space-5) var(--space-5);
+  padding: var(--space-4) var(--space-5) 0;
 }
 
-/* None of them may give way when the code is longer than the window. */
 .bench-code > * {
   flex: none;
 }
@@ -955,27 +965,70 @@ textarea.bench-input {
   display: inline-block;
 }
 
-/* Within reach however far down the code someone is. */
+/* Only the code scrolls, and everything above it stays within reach. In a window that is too low for
+   that, the code keeps room for a few lines, and the rest scrolls as well. */
+.bench-source {
+  display: flex;
+  min-height: 0;
+  flex: 1 0 15rem;
+  flex-direction: column;
+}
+
 .bench-source .bench-command {
   position: sticky;
   z-index: 1;
   top: calc(-1 * var(--space-4));
+  border-bottom: 1px solid var(--color-divider-inverse);
   background: var(--color-surface-inverse);
 }
 
+/* The key to the marks stands beside the name, or below it where there is no room. */
+.bench-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+
+.bench-file-key {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-supporting);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-control);
+}
+
+/* The marks are borders because forced colors, as in high contrast, drop backgrounds. */
+.bench-file-key::before {
+  height: 1em;
+  border-left: 0.25rem solid var(--color-accent);
+  content: "";
+}
+
+/* As wide as the column, so that its marks reach the edge and its scrollbar is at the other. */
+.bench-source pre {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--space-5));
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}
+
 /* Long lines wrap under themselves, so none has to be scrolled to. */
-.bench-source pre span {
+.bench-source pre :is(span, mark) {
   position: relative;
   display: block;
   padding-left: calc((var(--indent) + 2) * 1ch);
+  color: inherit;
+  background: none;
   text-indent: calc((var(--indent) + 2) * -1ch);
 }
 
-.bench-source pre span[data-changed]::before {
+.bench-source mark::before {
   position: absolute;
   inset: 0 auto 0 calc(-1 * var(--space-5));
-  width: 0.25rem;
-  background: var(--color-accent);
+  border-left: 0.25rem solid var(--color-accent);
   content: "";
 }
 
@@ -1140,6 +1193,15 @@ textarea.bench-input {
     width: auto;
   }
 
+  /* The panel is too low for another scroll area inside it. Only the name and its button stay. */
+  .bench-source {
+    flex: none;
+  }
+
+  .bench-source pre {
+    overflow: visible;
+  }
+
   /* The switch above already says it. */
   .bench-timing h2 {
     position: absolute;
@@ -1185,5 +1247,14 @@ textarea.bench-input {
 
   .bench {
     grid-template-rows: auto auto auto minmax(auto, 1fr);
+  }
+
+  /* So the name of the code has to stay below the site's header. */
+  .bench-code {
+    overflow: visible;
+  }
+
+  .bench-source .bench-command {
+    top: var(--height-header);
   }
 }

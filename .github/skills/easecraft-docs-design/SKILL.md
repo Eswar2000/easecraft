@@ -56,7 +56,7 @@ Use for the Next.js App Router application in `apps/docs`: discovery, component 
 - The groups of settings are an Animated Accordion with exactly one open, which is the first one to begin with. So put what people need first into that one. Closed groups say how many of their settings were changed.
 - Settings, code and timing follow every change at once. The stage follows when changes have stopped for a moment. Do not key a stage on its settings: key only what has to play again, on `take.count`.
 - Links leave out what is at its default, so the defaults are part of the contract, and a test pins them. Give a setting `aliases` when its old words in links need a new meaning.
-- Generated code only sets what differs from what the component does by itself, and has to match Prettier's output. The panel shows it in short lines, and copying gives the usual 80 columns.
+- Generated code only sets what differs from what the component does by itself, and has to match Prettier's output. The panel shows it in short lines, and copying gives the usual 80 columns. Only the code scrolls there, so keep what explains it above it.
 - There are three layouts: side by side from 75em, a switching panel beside the stage from 48em, and the stage above that panel below it. They are in em so that enlarged text gets a layout with room for it.
 - The page itself does not scroll, only its parts do. Whatever moves has to rest inside its own box, because even an invisible element that ends outside makes the page wider. Check this after Replay, not only at rest, and with visible scrollbars: headless Chromium hides them unless Playwright gets `ignore_default_args=["--hide-scrollbars"]`.
 
