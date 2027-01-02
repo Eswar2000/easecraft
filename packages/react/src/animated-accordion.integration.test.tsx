@@ -60,6 +60,7 @@ describe("AnimatedAccordion integration", () => {
       expect(content.dataset["easecraftState"]).toBe("open");
     });
     expect(content.style.height).toBe("");
+    expect(content.style.marginTop).toBe("");
     expect(content.style.opacity).toBe("0.8");
     expect(content.style.overflow).toBe("visible");
   });
@@ -78,6 +79,7 @@ describe("AnimatedAccordion integration", () => {
 
     await waitFor(() => {
       expect(content.style.height).toBe("");
+      expect(content.style.marginTop).toBe("");
       expect(content.style.opacity).toBe("0.8");
       expect(content.style.overflow).toBe("visible");
     });

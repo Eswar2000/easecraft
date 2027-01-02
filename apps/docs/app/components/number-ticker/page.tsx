@@ -11,8 +11,7 @@ export const metadata: Metadata = {
 
 const usageCode = `import { NumberTicker } from "easecraft";
 
-// Keeps decimals out while it counts. Define it once, outside your component:
-// a new object on every render restarts the transition.
+// Keeps decimals out while it counts.
 const wholeNumbers = { maximumFractionDigits: 0 };
 
 <NumberTicker

@@ -292,7 +292,13 @@ function MotionDialogLayer({
     const scope = createScope({ root });
     const resolvedDistance = resolveDistance(distance, tokens.distance);
     const entering = phase === "entering";
-    const interrupted = content.style.opacity.length > 0 || content.style.transform.length > 0;
+    const baseStyle = baseStyles.get(content) ?? emptyMotionStyle;
+    const interrupted =
+      content.style.opacity !== baseStyle.opacity ||
+      content.style.transform !== baseStyle.transform;
+    // An opacity from the style props is where the fade ends.
+    const contentOpacity = Number(baseStyle.opacity) || 1;
+    const overlayOpacity = Number(baseStyles.get(overlay)?.opacity) || 1;
     const resolvedDuration = resolveDuration(entering ? duration : exitDuration, tokens.duration);
     const resolvedEasing = resolveEasing(entering ? easing : exitEasing, tokens.easing);
 
@@ -300,13 +306,13 @@ function MotionDialogLayer({
       animate(overlay, {
         duration: resolvedDuration,
         ease: resolvedEasing,
-        opacity: entering ? (interrupted ? 1 : [0, 1]) : 0,
+        opacity: entering ? (interrupted ? overlayOpacity : [0, overlayOpacity]) : 0,
       });
       animate(content, {
         duration: resolvedDuration,
         ease: resolvedEasing,
         onComplete: complete,
-        opacity: entering ? (interrupted ? 1 : [0, 1]) : 0,
+        opacity: entering ? (interrupted ? contentOpacity : [0, contentOpacity]) : 0,
         scale: entering ? (interrupted ? 1 : [0.98, 1]) : 0.98,
         y: entering ? (interrupted ? 0 : [resolvedDistance, 0]) : -resolvedDistance,
       });
@@ -460,6 +466,11 @@ export function MotionDialog({
   }, [machine.completed, onAfterClose, onAfterOpen]);
 
   function requestOpen(nextOpen: boolean) {
+    // Radix counts a closing dialog as open, so a second Escape would ask for the same thing again.
+    if (nextOpen === requestedOpen) {
+      return;
+    }
+
     if (controlledOpen === undefined) {
       setUncontrolledOpen(nextOpen);
     }

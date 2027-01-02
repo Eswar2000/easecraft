@@ -5,6 +5,7 @@ import {
   forwardRef,
   isValidElement,
   useCallback,
+  useRef,
   type ComponentPropsWithoutRef,
   type ComponentRef,
   type ForwardedRef,
@@ -15,6 +16,7 @@ import {
 } from "react";
 import type { DistanceTokens, DurationTokens, EasingTokens, StaggerTokens } from "easecraft-tokens";
 
+import { useIsomorphicLayoutEffect } from "./motion-provider.js";
 import { useAnime, type AnimeSetup, type AnimeTargetElement } from "./use-anime.js";
 
 export type StaggerOrder = "forward" | "reverse";
@@ -99,6 +101,12 @@ function StaggerImplementation(
 ) {
   const hostTag = as ?? "div";
   const childSignature = getChildSignature(children);
+  const onCompleteRef = useRef(onComplete);
+
+  useIsomorphicLayoutEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
   const setupAnimation = useCallback<AnimeSetup<AnimeTargetElement>>(
     ({ animate, reducedMotion, root, tokens }) => {
       if (root.localName !== hostTag) {
@@ -108,7 +116,7 @@ function StaggerImplementation(
       const targets = getDirectTargets(root);
 
       if (reducedMotion || childSignature.length === 0 || targets.length === 0) {
-        onComplete?.();
+        onCompleteRef.current?.();
         return undefined;
       }
 
@@ -134,26 +142,16 @@ function StaggerImplementation(
         }),
         duration: resolvedDuration,
         ease: resolvedEasing,
+        onComplete: () => {
+          onCompleteRef.current?.();
+        },
         ...(opacity ? { opacity } : {}),
-        ...(onComplete ? { onComplete } : {}),
         ...(y ? { y } : {}),
       });
 
       return undefined;
     },
-    [
-      childSignature,
-      delay,
-      distance,
-      duration,
-      easing,
-      hostTag,
-      interval,
-      maxDelay,
-      onComplete,
-      order,
-      preset,
-    ],
+    [childSignature, delay, distance, duration, easing, hostTag, interval, maxDelay, order, preset],
   );
   const rootRef = useAnime(setupAnimation);
   const mergedRef = useCallback(

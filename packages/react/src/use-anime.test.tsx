@@ -1,5 +1,5 @@
 import { cleanup, render } from "@testing-library/react";
-import { StrictMode, type ReactNode } from "react";
+import { StrictMode, useLayoutEffect, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultMotionTokens } from "easecraft-tokens";
@@ -15,6 +15,13 @@ function AnimatedNode({ setup }: AnimatedNodeProps) {
   const rootRef = useAnime(setup);
 
   return <div data-testid="root" ref={rootRef} />;
+}
+
+/** As the last component, it runs right before the browser paints. */
+function BeforePaint({ run }: { readonly run: () => void }) {
+  useLayoutEffect(run);
+
+  return null;
 }
 
 interface HarnessProps extends AnimatedNodeProps {
@@ -53,6 +60,23 @@ describe("useAnime", () => {
     view.unmount();
 
     expect(setupCleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("sets up before the browser paints, so that no final state shows first", () => {
+    const setup = vi.fn<AnimeSetup<HTMLDivElement>>(() => undefined);
+    let setupsBeforePaint = 0;
+
+    render(
+      <Harness setup={setup}>
+        <BeforePaint
+          run={() => {
+            setupsBeforePaint = setup.mock.calls.length;
+          }}
+        />
+      </Harness>,
+    );
+
+    expect(setupsBeforePaint).toBe(1);
   });
 
   it("reverts inline styles created by scoped Anime.js animations", () => {

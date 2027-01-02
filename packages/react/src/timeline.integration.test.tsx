@@ -50,6 +50,26 @@ describe("Timeline integration", () => {
     expect(target.style.opacity).toBe("0.8");
   });
 
+  it("starts from the first step at once, and leaves later ones as they are", () => {
+    const view = render(
+      <Timeline
+        setup={({ timeline }) => {
+          timeline
+            .add("[data-first]", { duration: 120, opacity: [0, 1] })
+            .add("[data-second]", { duration: 120, opacity: [0, 1] });
+
+          return undefined;
+        }}
+      >
+        <span data-first="">First</span>
+        <span data-second="">Second</span>
+      </Timeline>,
+    );
+
+    expect(view.getByText("First").style.opacity).toBe("0");
+    expect(view.getByText("Second").style.opacity).toBe("");
+  });
+
   it("applies the completed state immediately under reduced motion", () => {
     const view = render(
       <MotionProvider reducedMotion="always">

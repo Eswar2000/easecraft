@@ -97,6 +97,39 @@ describe("NumberTicker", () => {
     expect(onComplete).toHaveBeenCalledWith(1000);
   });
 
+  it("counts on with a new callback and format, and calls back once for each value", () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const ticker = (onComplete: () => void, prefix: string) => (
+      <NumberTicker
+        formatOptions={{ maximumFractionDigits: 0 }}
+        onComplete={onComplete}
+        prefix={prefix}
+        value={1000}
+      />
+    );
+    const view = render(ticker(first, "$"));
+    const visualValue = view.container.querySelector<HTMLElement>("[data-easecraft-number-value]");
+    const [counter, parameters] = getAnimationCall();
+
+    view.rerender(ticker(latest, "€"));
+    counter.value = 412.4;
+    parameters.onUpdate();
+    expect(visualValue?.textContent).toBe("€412");
+
+    parameters.onComplete();
+    view.rerender(
+      ticker(() => {
+        latest();
+      }, "£"),
+    );
+
+    expect(visualValue?.textContent).toBe("£1,000");
+    expect(animateMock).toHaveBeenCalledOnce();
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledOnce();
+  });
+
   it("interrupts from the last painted value when the target changes rapidly", () => {
     const view = render(<NumberTicker from={0} value={100} />);
     const [firstCounter, firstParameters] = getAnimationCall();
@@ -130,6 +163,23 @@ describe("NumberTicker", () => {
     expect(visualValue?.textContent).toBe("250");
     expect(accessibleValue?.getAttribute("aria-live")).toBe("assertive");
     expect(onComplete).toHaveBeenCalledWith(250);
+  });
+
+  it("uses the format and the callback that come with a new value", () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const ticker = (value: number, prefix: string, onComplete: (value: number) => void) => (
+      <MotionProvider reducedMotion="always">
+        <NumberTicker onComplete={onComplete} prefix={prefix} value={value} />
+      </MotionProvider>
+    );
+    const view = render(ticker(1, "$", first));
+
+    view.rerender(ticker(2, "€", latest));
+
+    expect(view.container.querySelector("[data-easecraft-number-value]")?.textContent).toBe("€2");
+    expect(first.mock.calls).toEqual([[1]]);
+    expect(latest.mock.calls).toEqual([[2]]);
   });
 
   it("renders non-finite values without passing invalid targets to Anime.js", () => {

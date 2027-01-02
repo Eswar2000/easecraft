@@ -1,5 +1,5 @@
 import { act, cleanup, render } from "@testing-library/react";
-import { StrictMode, useEffect } from "react";
+import { StrictMode, useEffect, useLayoutEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultMotionTokens } from "easecraft-tokens";
@@ -66,6 +66,13 @@ function TimelineNode({ onControls, options, setup }: TimelineNodeProps) {
   );
 }
 
+/** As the last component, it runs right before the browser paints. */
+function BeforePaint({ run }: { readonly run: () => void }) {
+  useLayoutEffect(run);
+
+  return null;
+}
+
 interface HarnessProps extends TimelineNodeProps {
   readonly reducedMotion?: ReducedMotionMode;
 }
@@ -123,6 +130,23 @@ describe("useTimeline", () => {
     view.unmount();
 
     expect(setupCleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates the timeline before the browser paints", () => {
+    let timelinesBeforePaint = 0;
+
+    render(
+      <>
+        <Harness setup={() => undefined} />
+        <BeforePaint
+          run={() => {
+            timelinesBeforePaint = timelineModule.instances.length;
+          }}
+        />
+      </>,
+    );
+
+    expect(timelinesBeforePaint).toBe(1);
   });
 
   it("exposes stable controls that operate on the current timeline", () => {
@@ -198,7 +222,7 @@ describe("useTimeline", () => {
     );
     const timeline = timelineModule.instances[0]?.timeline;
 
-    expect(timelineModule.instances[0]?.options).toEqual({ autoplay: false });
+    expect(timelineModule.instances[0]?.options).toMatchObject({ autoplay: false });
     expect(timeline?.complete).toHaveBeenCalledTimes(1);
 
     act(() => {
@@ -252,6 +276,22 @@ describe("useTimeline", () => {
 
     view.unmount();
     expect(secondCleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs on with a new callback, and calls the latest one when it is done", async () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const setup: TimelineSetup = () => undefined;
+    const view = render(<Harness options={{ onComplete: first }} setup={setup} />);
+
+    view.rerender(<Harness options={{ onComplete: latest }} setup={setup} />);
+    const options = timelineModule.instances[0]?.options as { readonly onComplete?: () => void };
+    options.onComplete?.();
+    await Promise.resolve();
+
+    expect(timelineModule.instances).toHaveLength(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledOnce();
   });
 
   it("ignores completion from a stale timeline after setup changes", async () => {

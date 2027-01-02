@@ -51,6 +51,37 @@ function completeContentAnimation(index: number) {
   });
 }
 
+function getToast(id: string): HTMLElement {
+  const toast = document.querySelector<HTMLElement>(`[data-easecraft-toast-id="string:${id}"]`);
+
+  if (!toast) {
+    throw new Error(`Expected a toast with id ${id}`);
+  }
+
+  return toast;
+}
+
+/** Puts every toast 70 pixels below the one before it, as a browser does. */
+function stackToasts() {
+  vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const toasts = [...document.querySelectorAll("[data-easecraft-toast]")];
+
+    return Math.max(0, toasts.indexOf(this)) * 70;
+  });
+}
+
+/** Which toasts were sent on their way, and how far from their place they start. */
+function getMoves(): (readonly [string | undefined, string | undefined])[] {
+  return animateMock.mock.calls
+    .filter(([, motion]) => Object.hasOwn(motion as object, "translate"))
+    .map(([toast, motion]) => [
+      (toast as HTMLElement).dataset["easecraftToastId"]?.replace("string:", ""),
+      (motion as { translate: string[] }).translate[0],
+    ]);
+}
+
 function wait(milliseconds: number) {
   return new Promise((resolve) => {
     window.setTimeout(resolve, milliseconds);
@@ -463,24 +494,7 @@ describe("ToastStack", () => {
   it("animates measured stack reflow after an exit completes", async () => {
     const view = render(<ControlledToastHarness />);
     await view.findByText("Build complete");
-    const firstToast = document.querySelector<HTMLElement>(
-      '[data-easecraft-toast-id="string:build"]',
-    );
-    const secondToast = document.querySelector<HTMLElement>(
-      '[data-easecraft-toast-id="string:review"]',
-    );
-
-    if (!firstToast || !secondToast) {
-      throw new Error("Expected both visible toasts");
-    }
-
-    let moved = false;
-    vi.spyOn(firstToast, "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(0, 0, 300, 60),
-    );
-    vi.spyOn(secondToast, "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(0, moved ? 0 : 70, 300, 60),
-    );
+    stackToasts();
     completeContentAnimation(0);
     completeContentAnimation(1);
     animateMock.mockClear();
@@ -492,49 +506,76 @@ describe("ToastStack", () => {
     }
 
     fireEvent.click(firstDismissButton);
-    moved = true;
     completeContentAnimation(0);
 
-    const secondContent = secondToast.querySelector<HTMLElement>("[data-easecraft-toast-content]");
-    expect(animateMock).toHaveBeenCalledWith(secondContent, {
-      duration: 300,
-      ease: "inOut(3)",
-      x: [0, 0],
-      y: [70, 0],
-    });
+    expect(animateMock).toHaveBeenCalledWith(
+      getToast("review"),
+      expect.objectContaining({
+        duration: 300,
+        ease: "inOut(3)",
+        translate: ["0px 70px", "0px 0px"],
+      }),
+    );
+  });
+
+  it("lets toasts on their way carry on, and go on from where they are", async () => {
+    const stack = (...ids: string[]) => (
+      <ToastStack
+        items={ids.map((id) => ({ id, title: id }))}
+        limit={4}
+        onDismiss={() => undefined}
+      />
+    );
+    const view = render(stack("first", "second", "third"));
+    await view.findByText("first");
+    stackToasts();
+    [0, 1, 2].forEach(completeContentAnimation);
+
+    view.rerender(stack("second", "third"));
+    completeContentAnimation(3);
+    expect(getMoves()).toEqual([
+      ["second", "0px 70px"],
+      ["third", "0px 70px"],
+    ]);
+
+    // Halfway, one of them is closed and a new one arrives, which comes in below the others.
+    getToast("second").style.translate = "0px 30px";
+    getToast("third").style.translate = "0px 30px";
+    animateMock.mockClear();
+    view.rerender(stack("third", "fourth"));
+    expect(getMoves()).toEqual([["fourth", "0px 30px"]]);
+
+    // Once it has gone, the others have that much further to go, even the one still coming in.
+    getToast("third").style.translate = "0px 10px";
+    getToast("fourth").style.translate = "0px 20px";
+    completeContentAnimation(0);
+    expect(getMoves().slice(1)).toEqual([
+      ["third", "0px 80px"],
+      ["fourth", "0px 90px"],
+    ]);
   });
 
   it.each([
-    ["fixed", 0, []],
-    ["part of the page", -400, []],
-    [
-      "at the bottom of the window",
-      0,
-      [{ duration: 300, ease: "inOut(3)", x: [0, 0], y: [70, 0] }],
-    ],
+    ["fixed", 500, []],
+    ["at the bottom of the window", 430, [["build", "0px 70px"]]],
   ] as const)(
     "ignores scrolling, but not real moves, in a stack that is %s",
-    async (place, scrolledTo, moves) => {
+    async (_place, nextTop, moves) => {
       const view = render(<ToastStack items={notifications.slice(0, 1)} onDismiss={vi.fn()} />);
-      const title = await view.findByText("Build complete");
-      const content = title.closest("[data-easecraft-toast-content]");
+      await view.findByText("Build complete");
       const offset = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(500);
       completeContentAnimation(0);
       animateMock.mockClear();
 
       vi.spyOn(window, "scrollY", "get").mockReturnValue(400);
       vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-        new DOMRect(0, scrolledTo, 300, 60),
+        new DOMRect(0, -400, 300, 60),
       );
-      if (place.startsWith("at the bottom")) offset.mockReturnValue(430);
+      offset.mockReturnValue(nextTop);
       view.rerender(<ToastStack items={notifications.slice(0, 2)} onDismiss={vi.fn()} />);
       await view.findByText("Review required");
 
-      expect(
-        animateMock.mock.calls
-          .filter(([target]) => target === content)
-          .map(([, motion]) => motion as unknown),
-      ).toEqual(moves);
+      expect(getMoves().filter(([id]) => id === "build")).toEqual(moves);
     },
   );
 

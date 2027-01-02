@@ -1,9 +1,9 @@
 import { animate } from "animejs/animation";
 import { createScope, type Scope } from "animejs/scope";
-import { useEffect, useRef, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import type { MotionTokens } from "easecraft-tokens";
 
-import { useMotionSnapshot } from "./motion-provider.js";
+import { useIsomorphicLayoutEffect, useMotionSnapshot } from "./motion-provider.js";
 
 export type AnimeTargetElement = HTMLElement | SVGElement;
 
@@ -25,7 +25,7 @@ export function useAnime<ElementType extends AnimeTargetElement = HTMLDivElement
   const rootRef = useRef<ElementType>(null);
   const { reducedMotion, tokens } = useMotionSnapshot();
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;
 
     if (!root || reducedMotion === undefined) {

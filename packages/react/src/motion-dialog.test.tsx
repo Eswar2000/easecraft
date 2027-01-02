@@ -259,6 +259,45 @@ describe("MotionDialog", () => {
     expect(fixedDialog.getAttribute("data-easecraft-state")).toBe("entering");
   });
 
+  it.each([
+    ["once while it closes", { defaultOpen: true }, [[false]]],
+    ["each time while its parent keeps it open", { open: true }, [[false], [false]]],
+  ] as const)("asks to close %s", async (_when, props, requests) => {
+    const onOpenChange = vi.fn();
+    const view = renderDialog({ ...props, onOpenChange });
+    const dialog = await view.findByRole("dialog");
+    completeContentAnimation(0);
+
+    fireEvent.keyDown(dialog, { code: "Escape", key: "Escape" });
+    fireEvent.keyDown(dialog, { code: "Escape", key: "Escape" });
+
+    expect(onOpenChange.mock.calls).toEqual(requests);
+  });
+
+  it("fades all the way in to an opacity from its style props", async () => {
+    const view = render(
+      <MotionDialog
+        contentStyle={{ opacity: 0.9 }}
+        defaultOpen
+        overlayStyle={{ opacity: 0.5 }}
+        title="Publish release"
+        trigger={<button type="button">Open dialog</button>}
+      >
+        <button type="button">Confirm publish</button>
+      </MotionDialog>,
+    );
+    const dialog = await view.findByRole("dialog");
+
+    expect(animateMock).toHaveBeenCalledWith(
+      document.querySelector("[data-easecraft-dialog-overlay]"),
+      expect.objectContaining({ opacity: [0, 0.5] }),
+    );
+    expect(animateMock).toHaveBeenCalledWith(
+      dialog,
+      expect.objectContaining({ opacity: [0, 0.9], scale: [0.98, 1], y: [12, 0] }),
+    );
+  });
+
   it("ignores stale exit completion after rapid controlled re-entry", async () => {
     const view = renderDialog({ open: true });
     const dialog = await view.findByRole("dialog");

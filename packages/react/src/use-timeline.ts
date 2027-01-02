@@ -5,10 +5,10 @@ import type {
   TargetsParam,
   TimelinePosition as AnimeTimelinePosition,
 } from "animejs";
-import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useMemo, useRef, type RefObject } from "react";
 import type { MotionTokens } from "easecraft-tokens";
 
-import { useMotionSnapshot } from "./motion-provider.js";
+import { useIsomorphicLayoutEffect, useMotionSnapshot } from "./motion-provider.js";
 import type { AnimeTargetElement } from "./use-anime.js";
 
 export type TimelinePosition = AnimeTimelinePosition;
@@ -77,9 +77,14 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
   const timelineRef = useRef<AnimeTimeline>(null);
   const timelineGenerationRef = useRef(0);
   const reducedMotionRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
   const { reducedMotion, tokens } = useMotionSnapshot();
 
   reducedMotionRef.current = reducedMotion === true;
+
+  useIsomorphicLayoutEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   const pause = useCallback(() => {
     timelineRef.current?.pause();
@@ -126,7 +131,7 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
     [pause, play, restart, reverse, seek],
   );
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;
 
     if (!root || reducedMotion === undefined) {
@@ -143,22 +148,18 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
     scope.add(() => {
       timeline = createTimeline({
         autoplay: reducedMotion ? false : autoplay,
-        ...(onComplete
-          ? {
-              onComplete: () => {
-                const completedTimeline = timeline;
+        onComplete: () => {
+          const completedTimeline = timeline;
 
-                queueMicrotask(() => {
-                  if (
-                    timelineGenerationRef.current === generation &&
-                    timelineRef.current === completedTimeline
-                  ) {
-                    onComplete();
-                  }
-                });
-              },
+          queueMicrotask(() => {
+            if (
+              timelineGenerationRef.current === generation &&
+              timelineRef.current === completedTimeline
+            ) {
+              onCompleteRef.current?.();
             }
-          : {}),
+          });
+        },
       });
       timelineRef.current = timeline;
       setupCleanup = setup({
@@ -171,6 +172,9 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
 
       if (reducedMotion && autoplay) {
         timeline.complete();
+      } else if (autoplay && timeline.duration > 0) {
+        // Anime.js can skip the first frame, which would still show how the first step ends.
+        timeline.seek(0, true);
       }
     });
 
@@ -182,7 +186,7 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
       setupCleanup?.();
       scope.revert();
     };
-  }, [autoplay, onComplete, reducedMotion, setup, tokens]);
+  }, [autoplay, reducedMotion, setup, tokens]);
 
   return { controls, rootRef };
 }

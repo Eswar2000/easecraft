@@ -4,7 +4,6 @@ import {
   createElement,
   forwardRef,
   useCallback,
-  useEffect,
   useRef,
   type ComponentPropsWithoutRef,
   type ComponentRef,
@@ -15,6 +14,7 @@ import {
 } from "react";
 import type { DistanceTokens, DurationTokens, EasingTokens, StaggerTokens } from "easecraft-tokens";
 
+import { useIsomorphicLayoutEffect } from "./motion-provider.js";
 import { useAnime, type AnimeSetup } from "./use-anime.js";
 
 export type TextRevealSplit = "lines" | "words" | "characters";
@@ -90,7 +90,7 @@ function TextRevealImplementation(
   const hostTag = as ?? "span";
   const onCompleteRef = useRef(onComplete);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 

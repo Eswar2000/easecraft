@@ -103,6 +103,21 @@ function setPanelHeight(content: HTMLElement, height: number) {
   Object.defineProperty(body, "scrollHeight", { configurable: true, value: height });
 }
 
+/** The height of a panel and its margins, where its last motion starts and where it ends. */
+function getPanelMotion() {
+  const { height, marginBottom, marginTop } = animateMock.mock.lastCall?.[1] as Record<
+    "height" | "marginBottom" | "marginTop",
+    readonly [number, number]
+  >;
+
+  // Adding zero turns -0 into 0.
+  return ([0, 1] as const).map((end) => ({
+    above: marginTop[end] + 0,
+    below: marginBottom[end] + 0,
+    height: height[end],
+  }));
+}
+
 function completeAnimationFor(element: HTMLElement) {
   const call = animateMock.mock.calls.find(([target]) => target === element);
   const parameters = call?.[1] as AnimationParameters | undefined;
@@ -198,6 +213,60 @@ describe("AnimatedAccordion", () => {
     expect(activityContent.dataset["easecraftState"]).toBe("open");
     expect(view.getByRole("region", { name: "Activity" }).textContent).toBe("Activity panel");
   });
+
+  it.each([
+    // The margins of the text stay inside while it moves, and end up around the panel.
+    [
+      "a heading without one",
+      0,
+      { height: 0, above: 0, below: 0 },
+      { height: 152, above: 0, below: 16 },
+    ],
+    // They also collapse into that of the heading, which ends up below the panel when it closes.
+    [
+      "a heading with a larger one",
+      20,
+      { height: 0, above: -20, below: 20 },
+      { height: 152, above: -16, below: 16 },
+    ],
+  ] as const)(
+    "counts the margins of a paragraph, next to %s",
+    (_heading, headingMargin, closed, open) => {
+      const view = renderAccordion();
+      const trigger = view.getByRole("button", { name: "Overview" });
+      const content = getContent(view, "Overview");
+      const heading = trigger.closest("h3");
+      const body = content.querySelector<HTMLElement>("[data-easecraft-accordion-body]");
+
+      if (!heading || !body) {
+        throw new Error("Expected a heading and a body");
+      }
+
+      // As in a browser: 136 pixels of text with margins of 16, which a clipped panel keeps inside.
+      const isClipped = () => content.style.overflow === "hidden";
+      const collapsed = Math.max(headingMargin, 16);
+      heading.style.marginBottom = `${headingMargin.toString()}px`;
+      setPanelHeight(content, 136);
+      vi.spyOn(heading, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 50));
+      vi.spyOn(content, "getBoundingClientRect").mockImplementation(() =>
+        isClipped()
+          ? new DOMRect(0, 50 + headingMargin, 300, 168)
+          : new DOMRect(0, 50 + collapsed, 300, 136),
+      );
+      vi.spyOn(body, "getBoundingClientRect").mockImplementation(
+        () => new DOMRect(0, 50 + (isClipped() ? headingMargin + 16 : collapsed), 300, 136),
+      );
+
+      fireEvent.click(trigger);
+      expect(getPanelMotion()).toEqual([closed, open]);
+
+      completeAnimationFor(content);
+      expect(content.getAttribute("style")).not.toContain("margin");
+
+      fireEvent.click(trigger);
+      expect(getPanelMotion()).toEqual([open, closed]);
+    },
+  );
 
   it("reports controlled changes without changing the expanded item", () => {
     const onValueChange = vi.fn();

@@ -1,4 +1,13 @@
-import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   defaultMotionTokens,
   resolveMotionTokens,
@@ -28,6 +37,13 @@ interface MotionContextValue {
 }
 
 const MotionContext = createContext<MotionContextValue | null>(null);
+
+/**
+ * Runs before the browser paints, so that nothing shows its final state before it starts to move.
+ * No effect runs on the server, but React 18 logs a warning there for layout effects.
+ */
+export const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function getMediaQueryList(): MediaQueryList | undefined {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -63,12 +79,27 @@ function subscribeToSystemReducedMotion(onStoreChange: () => void): () => void {
   };
 }
 
+/**
+ * Gives back the same object for as long as the values stay the same. All motion starts over when
+ * the tokens change, and tokens that are written inline are a new object on every render.
+ */
+function useResolvedTokens(overrides: MotionTokenOverrides | undefined): MotionTokens {
+  const resolved = useMemo(() => resolveMotionTokens(overrides), [overrides]);
+  const [tokens, setTokens] = useState(resolved);
+
+  if (tokens !== resolved && JSON.stringify(tokens) !== JSON.stringify(resolved)) {
+    setTokens(resolved);
+  }
+
+  return tokens;
+}
+
 export function MotionProvider({
   children,
   reducedMotion = "system",
   tokens,
 }: MotionProviderProps) {
-  const resolvedTokens = useMemo(() => resolveMotionTokens(tokens), [tokens]);
+  const resolvedTokens = useResolvedTokens(tokens);
   const contextValue = useMemo<MotionContextValue>(
     () => ({ reducedMotionMode: reducedMotion, tokens: resolvedTokens }),
     [reducedMotion, resolvedTokens],

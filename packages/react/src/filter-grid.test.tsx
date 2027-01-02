@@ -237,6 +237,43 @@ describe("FilterGrid", () => {
     });
   });
 
+  it("turns one filter into another by way of both, in the order of the items", () => {
+    const renderGrid = (value: ProjectFilter) => (
+      <FilterGrid filters={filters} getKey={(project) => project.id} items={projects} value={value}>
+        {(project) => project.name}
+      </FilterGrid>
+    );
+    const view = render(renderGrid("feedback"));
+    const getItems = () =>
+      view
+        .getAllByRole("listitem", { hidden: true })
+        .map((item) => [item.textContent, item.dataset["state"], item.hasAttribute("inert")]);
+    const getAnimated = () =>
+      animateMock.mock.calls.map(([targets]) =>
+        (targets as HTMLElement[]).map(({ textContent }) => textContent),
+      );
+    completeInitialEntry();
+    animateMock.mockClear();
+
+    view.rerender(renderGrid("layout"));
+    expect(getItems()).toEqual([
+      ["Animated Tabs", "entering", false],
+      ["Number Ticker", "exiting", true],
+    ]);
+    expect(getAnimated()).toEqual([["Animated Tabs"]]);
+
+    act(() => {
+      getAnimationParameters(0).onComplete?.();
+    });
+    expect(getAnimated().slice(1)).toEqual([["Number Ticker"]]);
+
+    act(() => {
+      getAnimationParameters(1).onComplete?.();
+    });
+    expect(getItems()).toEqual([["Animated Tabs", "present", false]]);
+    expect(animateMock).toHaveBeenCalledTimes(2);
+  });
+
   it("renders an empty state and custom result label", () => {
     const noneFilter = [
       { label: "None", matches: () => false, value: "none" },

@@ -9,7 +9,6 @@ const github = "https://github.com/Eswar2000/easecraft";
 const primary = [
   ["Foundations", "/foundations/timeline"],
   ["Components", "#components"],
-  ["Compositions", "/compositions"],
   ["Playground", "/playground"],
   ["GitHub", github],
 ] as const;
@@ -57,7 +56,7 @@ describe("SiteHeader", () => {
     ["foundations", "Foundation navigation", ["/#components", "#usage", "#api", "#accessibility"]],
     ["composition", "Composition navigation", ["/", "/compositions", "#delivery"]],
     ["compositions", "Primary navigation", ["/", "/compositions", "/playground", github]],
-    ["playground", "Primary navigation", ["/", "/compositions", "/playground", github]],
+    ["playground", "Primary navigation", ["/", "/playground", github]],
   ] as const)("preserves %s shortcuts at desktop width", (page, name, hrefs) => {
     setViewport(1041);
     const view = render(<SiteHeader page={page} />);
@@ -74,6 +73,25 @@ describe("SiteHeader", () => {
       );
     }
   });
+
+  it.each(["components", "component", "foundations", "playground", "reference"] as const)(
+    "does not lead to the hidden compositions from the %s header or menu",
+    (page) => {
+      const resize = setViewport(1041);
+      const view = render(<SiteHeader page={page} />);
+      const leads = () =>
+        view
+          .getAllByRole("link")
+          .filter((link) => /composition/iu.test(link.outerHTML))
+          .map(({ textContent }) => textContent);
+      expect(leads()).toEqual([]);
+
+      resize(390);
+      fireEvent.click(view.getByRole("button", { name: "Open navigation menu" }));
+      expect(view.getByRole("link", { name: "Playground" })).toBeTruthy();
+      expect(leads()).toEqual([]);
+    },
+  );
 
   it("opens without motion at 1040px, contains focus, and returns it on Escape", async () => {
     setViewport(1040);

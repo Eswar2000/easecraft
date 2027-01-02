@@ -132,7 +132,10 @@ export default function AnimatedTabsPage() {
             </div>
             <div>
               <dt>Keyboard</dt>
-              <dd>Arrow keys, Home, and End move focus while disabled tabs are skipped.</dd>
+              <dd>
+                Arrow keys, Home, and End move focus while disabled tabs are skipped. The Tab key
+                always starts at the selected tab.
+              </dd>
             </div>
             <div>
               <dt>Activation</dt>

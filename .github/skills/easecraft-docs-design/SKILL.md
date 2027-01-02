@@ -11,7 +11,8 @@ Use for the Next.js App Router application in `apps/docs`: discovery, component 
 
 ## Experience and architecture
 
-- Preserve the existing explorer, component detail pages, composition explorer and detail pages, timeline foundation, playground, and registry delivery flows. Improve the existing paths before adding another destination.
+- Preserve the existing explorer, component detail pages, timeline foundation, playground, and registry delivery flows. Improve the existing paths before adding another destination.
+- Compositions are hidden until there are more components to build them from. Do not link to them or redesign them before the maintainers bring them back. Their page files are called `page.hidden.tsx`, so they have no route, and [`next.config.ts`](../../../apps/docs/next.config.ts) sends old links to `/`. To bring them back, rename those files to `page.tsx`, remove the redirect, and add the link to `destinations`, `catalog` and `components` in [`site-header.tsx`](../../../apps/docs/app/site-header.tsx).
 - Keep server-rendered documentation and metadata in App Router pages where possible; isolate interactive demos and controls behind the existing client-component boundary. Preserve deterministic rendering and strict mode behavior.
 - Use registry metadata and `getInstallPlan` / `getCompositionInstallPlan` as the source of truth for delivery details. Do not duplicate dependency resolution, file lists, or install commands in prose or UI.
 - Explain both `package` and `copy-source` adoption accurately, including what files and dependencies each plan supplies. Keep docs previews representative of what a consumer can actually install.
@@ -59,7 +60,7 @@ Use [impeccable](../impeccable/SKILL.md), [frontend-design](../frontend-design/S
 - [ADR 0005: independent docs and package releases](../../../docs/adr/0005-separate-docs-hosting-and-package-releases.md)
 - [Component explorer](../../../apps/docs/app/component-explorer.tsx)
 - [Component detail example](../../../apps/docs/app/components/animated-tabs/page.tsx)
-- [Composition detail page](../../../apps/docs/app/compositions/[slug]/page.tsx)
+- [Composition detail page, hidden](../../../apps/docs/app/compositions/[slug]/page.hidden.tsx)
 - [Registry delivery source](../../../apps/docs/app/registry-delivery/delivery-source.ts)
 - [Registry delivery panel](../../../apps/docs/app/registry-delivery/registry-delivery-panel.tsx)
 - [Playground URL and storage compatibility](../../../apps/docs/app/playground/playground-persistence.ts)

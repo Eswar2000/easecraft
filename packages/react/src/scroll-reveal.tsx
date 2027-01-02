@@ -4,7 +4,6 @@ import {
   createElement,
   forwardRef,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   type ComponentPropsWithoutRef,
@@ -131,7 +130,8 @@ function ScrollRevealImplementation(
     thresholdRef.current = normalizedThreshold;
   }, [normalizedThreshold, onReveal, onVisibilityChange]);
 
-  useEffect(() => {
+  // Before the browser paints, so that waiting content does not show for a moment first.
+  useLayoutEffect(() => {
     const root = rootRef.current;
 
     if (!root || reducedMotion === undefined) {

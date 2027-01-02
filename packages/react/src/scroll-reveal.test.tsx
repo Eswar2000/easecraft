@@ -1,4 +1,4 @@
-import { createRef, StrictMode } from "react";
+import { createRef, StrictMode, useLayoutEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -114,7 +114,31 @@ afterEach(() => {
   scopeRevertMock.mockReset();
 });
 
+/** As the last component, it runs right before the browser paints. */
+function BeforePaint({ run }: { readonly run: () => void }) {
+  useLayoutEffect(run);
+
+  return null;
+}
+
 describe("ScrollReveal", () => {
+  it("hides waiting content before the browser paints it", () => {
+    let opacityBeforePaint = "";
+
+    render(
+      <>
+        <ScrollReveal id="reveal">Content</ScrollReveal>
+        <BeforePaint
+          run={() => {
+            opacityBeforePaint = document.getElementById("reveal")?.style.opacity ?? "";
+          }}
+        />
+      </>,
+    );
+
+    expect(opacityBeforePaint).toBe("0");
+  });
+
   it("waits on partial initial intersections and starts once at the exact threshold", () => {
     const onReveal = vi.fn();
     const view = render(

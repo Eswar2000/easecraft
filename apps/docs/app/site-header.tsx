@@ -38,17 +38,17 @@ const usage = { id: "usage", label: "Usage", href: "#usage" };
 const api = { id: "api", label: "API", href: "#api" };
 const accessibility = { id: "accessibility", label: "Accessibility", href: "#accessibility" };
 
-const destinations = [foundations, components, compositions, playground, github];
-const catalog = [components, compositions, playground, github];
+const destinations = [foundations, components, playground, github];
+const catalog = [components, playground, github];
 const headers = {
   components: {
     label: "Primary navigation",
-    links: [foundations, { ...components, href: "#components" }, compositions, playground, github],
+    links: [foundations, { ...components, href: "#components" }, playground, github],
     anchors: [],
   },
   compositions: {
     label: "Primary navigation",
-    links: catalog,
+    links: [components, compositions, playground, github],
     anchors: [],
   },
   playground: {

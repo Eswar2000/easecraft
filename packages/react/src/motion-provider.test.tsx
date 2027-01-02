@@ -135,4 +135,21 @@ describe("useMotionConfig", () => {
       easing: { ...defaultMotionTokens.easing, enter: "out(4)" },
     });
   });
+
+  it("keeps inline tokens the same object until a value in them changes", () => {
+    let normal = 360;
+    const { rerender, result } = renderHook(() => useMotionConfig().tokens, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <MotionProvider tokens={{ duration: { normal } }}>{children}</MotionProvider>
+      ),
+    });
+    const initialTokens = result.current;
+
+    rerender();
+    expect(result.current).toBe(initialTokens);
+
+    normal = 500;
+    rerender();
+    expect(result.current.duration.normal).toBe(500);
+  });
 });

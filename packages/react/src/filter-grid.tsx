@@ -16,7 +16,7 @@ import {
 } from "react";
 
 import {
-  StaggeredList,
+  StaggeredCollection,
   type StaggeredListItemState,
   type StaggeredListProps,
 } from "./staggered-list.js";
@@ -189,7 +189,7 @@ function FilterGridImplementation(
   );
   const hostProps = { ...elementProps, ref: mergedRef };
   const grid = (
-    <StaggeredList
+    <StaggeredCollection
       {...(distance === undefined ? {} : { distance })}
       {...(duration === undefined ? {} : { duration })}
       {...(easing === undefined ? {} : { easing })}
@@ -202,12 +202,13 @@ function FilterGridImplementation(
       {...(reorderEasing === undefined ? {} : { reorderEasing })}
       aria-labelledby={resultsId}
       className={gridClassName}
+      collection={items}
       getKey={getKey}
       items={filteredItems}
       style={{ ...defaultGridStyle, ...gridStyle }}
     >
       {children}
-    </StaggeredList>
+    </StaggeredCollection>
   );
 
   return createElement(
