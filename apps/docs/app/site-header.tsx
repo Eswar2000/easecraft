@@ -8,6 +8,7 @@ import { ArrowUpRight, Check, Menu } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { Logo } from "./logo";
+import { ThemeSelect } from "./theme/theme-select";
 
 function getCompactQuery(): MediaQueryList | undefined {
   return typeof window.matchMedia === "function"
@@ -163,6 +164,7 @@ export function SiteHeader({ page }: { readonly page: keyof typeof headers }) {
           ))}
         </nav>
       )}
+      <ThemeSelect />
       {compact !== false && (
         <MobileNavigationPanel
           closeClassName="site-menu-close"

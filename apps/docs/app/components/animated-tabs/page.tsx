@@ -9,6 +9,16 @@ export const metadata: Metadata = {
   description: "Accessible keyboard-ready tabs with animated indicators and panels for React.",
 };
 
+const styleCode = `/* Shared with the other components */
+:root {
+  --easecraft-color-accent: #8b5cf6;
+}
+
+/* Only these tabs */
+.workspace-tabs {
+  --easecraft-tabs-indicator: #b45309;
+}`;
+
 const usageCode = `import { AnimatedTabs } from "easecraft";
 
 <AnimatedTabs
@@ -70,14 +80,24 @@ export default function AnimatedTabsPage() {
           <h2 className="doc-section-title" id="usage-title">
             Use it
           </h2>
-          <figure className="doc-code">
-            <figcaption className="doc-label" id="usage-caption">
-              Package usage
-            </figcaption>
-            <pre aria-labelledby="usage-caption" role="group">
-              <code>{usageCode}</code>
-            </pre>
-          </figure>
+          <div className="tabs-examples">
+            <figure className="doc-code">
+              <figcaption className="doc-label" id="usage-caption">
+                Package usage
+              </figcaption>
+              <pre aria-labelledby="usage-caption" role="group">
+                <code>{usageCode}</code>
+              </pre>
+            </figure>
+            <figure className="doc-code">
+              <figcaption className="doc-label" id="style-caption">
+                The marker’s color, in your own CSS
+              </figcaption>
+              <pre aria-labelledby="style-caption" role="group">
+                <code>{styleCode}</code>
+              </pre>
+            </figure>
+          </div>
         </section>
 
         <section className="doc-section" id="api" aria-labelledby="api-title">

@@ -1,8 +1,9 @@
 /**
  * The Easecraft wordmark: an E caught in motion, then the other letters in the heading font. They
  * are outlines, so nothing shifts while that font loads. The colors are the palette's red, yellow
- * and black, and blends of them. `icon.svg`, `favicon.ico` and `apple-icon.png` show a plain E
- * instead, because the streaks blur in a browser tab.
+ * and text color, and blends of them. The blends toward the text color come from tokens.css,
+ * because they change with the theme. `icon.svg`, `favicon.ico` and `apple-icon.png` show a plain
+ * E instead, because the streaks blur in a browser tab.
  */
 export function Logo() {
   return (
@@ -38,9 +39,9 @@ export function Logo() {
           y1="300"
           y2="214"
         >
-          <stop offset="0" stopColor="#171715" />
-          <stop offset="0.5" stopColor="#472118" />
-          <stop offset="1" stopColor="#8e301c" />
+          <stop className="logo-shadow" offset="0" />
+          <stop className="logo-fold" offset="0.5" />
+          <stop className="logo-shade" offset="1" />
         </linearGradient>
         <linearGradient
           gradientUnits="userSpaceOnUse"
@@ -50,8 +51,8 @@ export function Logo() {
           y1="335"
           y2="280"
         >
-          <stop offset="0" stopColor="#171715" />
-          <stop offset="0.45" stopColor="#8e301c" />
+          <stop className="logo-shadow" offset="0" />
+          <stop className="logo-shade" offset="0.45" />
           <stop offset="0.85" stopColor="#f04421" />
           <stop offset="1" stopColor="#f17622" />
         </linearGradient>
@@ -65,8 +66,8 @@ export function Logo() {
         >
           <stop offset="0" stopColor="#f05a22" />
           <stop offset="0.22" stopColor="#f04421" />
-          <stop offset="0.62" stopColor="#8e301c" />
-          <stop offset="0.95" stopColor="#171715" />
+          <stop className="logo-letters" offset="0.62" />
+          <stop className="logo-end" offset="0.95" />
         </linearGradient>
       </defs>
       <path

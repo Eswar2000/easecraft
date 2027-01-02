@@ -9,9 +9,18 @@
  * every solid color in the docs comes from this file; design-system.test.tsx
  * enforces both. /design-system renders this file, using each group comment as
  * its heading and note.
+ *
+ * Themes. The first block is complete and is Light. Each other theme restates only
+ * the roles it changes, so a new one is a block of overrides plus an entry in
+ * theme/theme.ts. Light also matches inside the page: an element with
+ * data-theme="light" keeps the light values, which the playground uses for the
+ * brand-colored canvases.
  */
 
-:root {
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
   /* Palette. Raw brand values. In styles, prefer the roles below. */
   --ink: #171715;
   --paper: #f5f5f0;
@@ -21,11 +30,13 @@
 
   /* Surfaces. */
   --color-page: var(--paper);
+  --color-page-grid: rgb(23 23 21 / 6%);
   --color-surface: #ffffff;
   --color-surface-secondary: #fdfdf9;
   --color-surface-raised: #ffffff;
   --color-surface-inverse: var(--ink);
   --color-surface-disabled: #f2f2ed;
+  --color-band: var(--ink);
 
   /* Text. */
   --color-text: var(--ink);
@@ -33,6 +44,7 @@
   --color-text-muted: #5c5c54;
   --color-text-inverse: #ffffff;
   --color-text-inverse-muted: #b8b8ae;
+  --color-text-action: #ffffff;
 
   /* Borders. --color-border bounds controls, so it holds 3:1; dividers are decorative. */
   --color-border-strong: var(--ink);
@@ -43,6 +55,7 @@
   /* Accents. Plain accents are for graphics; only the -text variants are readable as type. */
   --color-accent: var(--signal);
   --color-accent-text: #ab2912;
+  --color-accent-text-inverse: var(--signal);
   --color-guide: var(--cyan);
   --color-guide-line: rgb(0 194 209 / 10%);
   --color-guide-text: #005965;
@@ -58,6 +71,13 @@
   --color-focus-inverse: var(--cyan);
   --color-success: #08756c;
   --color-error: #ab2912;
+
+  /* Logo. The ends of the wordmark's gradients, which fade into the text color. */
+  --color-logo-shadow: var(--ink);
+  --color-logo-fold: #472118;
+  --color-logo-shade: #8e301c;
+  --color-logo-letters: #8e301c;
+  --color-logo-end: var(--ink);
 
   /*
    * Type. Display speaks, body explains, mono measures. --leading-display stays at
@@ -132,9 +152,59 @@
   --size-control: 0.8125rem;
 }
 
+/*
+ * Dark. Surfaces get lighter as they rise, and code stays darker than its own text instead of
+ * flipping to white. Filled controls do flip, to light with dark type. Yellow becomes an olive
+ * that light type can sit on, and a pressed control a deeper vermilion, for the same reason.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-page: #141413;
+  --color-page-grid: rgb(255 255 255 / 4%);
+  --color-surface: #1e1e1c;
+  --color-surface-secondary: #191918;
+  --color-surface-raised: #262623;
+  --color-surface-inverse: #262623;
+  --color-surface-disabled: #1a1a18;
+  --color-band: #66665e;
+
+  --color-text: #f1f0e8;
+  --color-text-secondary: #d0cfc4;
+  --color-text-muted: #a5a498;
+  --color-text-action: var(--ink);
+
+  --color-border-strong: #a3a196;
+  --color-border: #85847a;
+  --color-divider: #3f3f3a;
+
+  --color-accent-text: #ff8a6b;
+  --color-accent-text-inverse: #ff8a6b;
+  --color-guide-line: rgb(0 194 209 / 14%);
+  --color-guide-text: #5ad6e0;
+  --color-highlight: #625200;
+
+  --color-action: #f1f0e8;
+  --color-hover: #625200;
+  --color-hover-quiet: #3d3510;
+  --color-active: #9c2c14;
+  --color-selected: #f1f0e8;
+  --color-focus: #4fdbe6;
+  --color-focus-inverse: #4fdbe6;
+  --color-success: #5cc9b8;
+  --color-error: #ff8a7a;
+
+  --color-logo-shadow: #7d2b18;
+  --color-logo-fold: #96331d;
+  --color-logo-shade: #c23f20;
+  --color-logo-letters: #f7a184;
+  --color-logo-end: #f1f0e8;
+}
+
 /* Touch layouts get larger targets. */
 @media (max-width: 700px) {
-  :root {
+  :root,
+  [data-theme="light"] {
     --height-control: 2.75rem;
   }
 }

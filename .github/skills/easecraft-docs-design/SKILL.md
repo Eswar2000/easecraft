@@ -39,6 +39,12 @@ Use for the Next.js App Router application in `apps/docs`: discovery, component 
 - "More settings" links carry the stage's settings through the playground's URL contract. A test decodes every one.
 - Keep container units out of the Text Reveal specimen. It is the one the server sends, and there they make browsers lay out the page before its fonts are ready, and then again.
 
+## Themes
+
+- [`theme/theme.ts`](../../../apps/docs/app/theme/theme.ts) holds the theme: a script that runs in `<head>` before the first paint, and the store the header's selector uses. Both must give the same result; `theme.test.tsx` runs the script and compares them.
+- The site's theme has its own storage key. Keep it out of the playground's URL, storage and generated code.
+- Consumers style components with `--easecraft-*` variables, explained in [ADR 0006](../../../docs/adr/0006-share-css-variables-across-runtime-components.md). Docs tokens may feed those variables, never the other way round.
+
 ## Compatibility contracts
 
 - Treat the playground URL format, query names, version, state parsing, and storage key/schema as compatibility contracts. Extend parsers and serializers compatibly; do not rename or repurpose persisted fields casually.

@@ -101,7 +101,7 @@
 }
 
 .alphabet-key button[aria-pressed="true"] {
-  color: var(--color-text-inverse);
+  color: var(--color-text-action);
   background: var(--color-selected);
 }
 

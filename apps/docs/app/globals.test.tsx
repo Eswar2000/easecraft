@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 
 import { ComponentExplorer } from "./component-explorer";
 import TextRevealPage from "./components/text-reveal/page";
@@ -11,6 +11,7 @@ import { CompositionExplorer } from "./compositions/composition-explorer";
 import { CompositionPreview } from "./compositions/composition-preview";
 import { parsePlaygroundState, playgroundContrasts } from "./playground/playground-state";
 import { PlaygroundWorkbench } from "./playground/playground-workbench";
+import { themes } from "./theme/theme";
 
 const stylesheet = document.createElement("style");
 
@@ -30,6 +31,10 @@ beforeAll(() => {
 afterAll(() => {
   stylesheet.remove();
   document.body.replaceChildren();
+});
+
+afterEach(() => {
+  delete document.documentElement.dataset["theme"];
 });
 
 function element(selector: string) {
@@ -90,49 +95,61 @@ function checkFocus(selector: string, background: string, indicator = selector) 
   expect(contrast(value(style, "outline-color"), background), selector).toBeGreaterThanOrEqual(3);
 }
 
-it("keeps composition metadata and keyboard focus visible on paper and panels", () => {
-  document.body.innerHTML = renderToStaticMarkup(<CompositionExplorer />);
-  const paper = value(getComputedStyle(element(".site-shell")), "background-color");
-  const panel = value(getComputedStyle(element(".composition-card")), "background");
-  checkLabel(".eyebrow", paper);
-  checkLabel(".card-meta [data-status]", panel);
-  checkFocus(".brand", paper);
-  checkFocus(".motion-switch input", paper, ".motion-switch span");
-});
+it.each(themes)(
+  "keeps composition metadata and keyboard focus visible on paper and panels in %s",
+  (theme) => {
+    document.documentElement.dataset["theme"] = theme;
+    document.body.innerHTML = renderToStaticMarkup(<CompositionExplorer />);
+    const paper = value(getComputedStyle(element(".site-shell")), "background-color");
+    const panel = value(getComputedStyle(element(".composition-card")), "background");
+    checkLabel(".eyebrow", paper);
+    checkLabel(".card-meta [data-status]", panel);
+    checkFocus(".brand", paper);
+    checkFocus(".motion-switch input", paper, ".motion-switch span");
+  },
+);
 
-it("keeps the component index, its headings and keyboard focus visible", () => {
-  document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
-  const page = value(getComputedStyle(element(".doc-page")), "background");
-  const open = ".sheet-row[aria-current]";
-  checkLabel(".sheet-row:not([aria-current]) strong + span", page);
-  checkLabel(`${open} strong + span`, value(getComputedStyle(element(open)), "background"));
-  const heading = value(getComputedStyle(element(".sheet-group > h2")), "background");
-  const title = value(getComputedStyle(element(".stage-header")), "background");
-  // Both have to stand apart from the rows and the demo, which are on the page's own color.
-  expect(contrast(heading, page)).toBeGreaterThanOrEqual(3);
-  expect(contrast(title, page)).toBeGreaterThanOrEqual(3);
-  checkLabel(".sheet-group > h2", heading);
-  checkLabel(".stage-header p", title);
-  checkFocus(".stage-header .doc-link", title);
-  checkFocus(".sheet-search", page);
-  checkFocus(".stage .doc-switch input", page, ".stage .doc-switch span");
-});
+it.each(themes)(
+  "keeps the component index, its headings and keyboard focus visible in %s",
+  (theme) => {
+    document.documentElement.dataset["theme"] = theme;
+    document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
+    const page = value(getComputedStyle(element(".doc-page")), "background");
+    const open = ".sheet-row[aria-current]";
+    checkLabel(".sheet-row:not([aria-current]) strong + span", page);
+    checkLabel(`${open} strong + span`, value(getComputedStyle(element(open)), "background"));
+    const heading = value(getComputedStyle(element(".sheet-group > h2")), "background");
+    const title = value(getComputedStyle(element(".stage-header")), "background");
+    // Both have to stand apart from the rows and the demo, which are on the page's own color.
+    expect(contrast(heading, page)).toBeGreaterThanOrEqual(3);
+    expect(contrast(title, page)).toBeGreaterThanOrEqual(3);
+    checkLabel(".sheet-group > h2", heading);
+    checkLabel(".stage-header p", title);
+    checkFocus(".stage-header .doc-link", title);
+    checkFocus(".sheet-search", page);
+    checkFocus(".stage .doc-switch input", page, ".stage .doc-switch span");
+  },
+);
 
-it("keeps pattern labels, code and focus visible on every surface of a migrated page", () => {
-  document.body.innerHTML = renderToStaticMarkup(<TextRevealPage />);
-  const page = value(getComputedStyle(element(".doc-page")), "background");
-  const panel = value(getComputedStyle(element(".doc-preview")), "background");
-  const code = value(getComputedStyle(element(".doc-code")), "background");
-  checkLabel(".doc-header .doc-label", page);
-  checkLabel(".doc-table td code", page);
-  checkLabel(".composition-dependency-list dd", page);
-  checkLabel(".composition-plan-heading .composition-copy-button", page);
-  checkLabel(".doc-field", panel);
-  checkLabel(".doc-code pre", code);
-  checkFocus(".doc-button", panel);
-  checkFocus(".doc-switch input", panel, ".doc-switch span");
-  checkFocus(".composition-command-block .composition-copy-button", code);
-});
+it.each(themes)(
+  "keeps pattern labels, code and focus visible on every surface of a migrated page in %s",
+  (theme) => {
+    document.documentElement.dataset["theme"] = theme;
+    document.body.innerHTML = renderToStaticMarkup(<TextRevealPage />);
+    const page = value(getComputedStyle(element(".doc-page")), "background");
+    const panel = value(getComputedStyle(element(".doc-preview")), "background");
+    const code = value(getComputedStyle(element(".doc-code")), "background");
+    checkLabel(".doc-header .doc-label", page);
+    checkLabel(".doc-table td code", page);
+    checkLabel(".composition-dependency-list dd", page);
+    checkLabel(".composition-plan-heading .composition-copy-button", page);
+    checkLabel(".doc-field", panel);
+    checkLabel(".doc-code pre", code);
+    checkFocus(".doc-button", panel);
+    checkFocus(".doc-switch input", panel, ".doc-switch span");
+    checkFocus(".composition-command-block .composition-copy-button", code);
+  },
+);
 
 it("scrolls keyboard focus and its ring clear of the sticky header at any text size", () => {
   document.body.innerHTML = renderToStaticMarkup(<ComponentExplorer />);
@@ -166,21 +183,26 @@ it.each([
   expect(Number.parseFloat(value(style, "line-height"))).toBeGreaterThanOrEqual(1.05);
 });
 
-it("preserves readable feature states on both light and recommended pricing plans", () => {
-  document.body.innerHTML = renderToStaticMarkup(
-    <CompositionPreview slug="animated-pricing-comparison" />,
-  );
-  const recommended = '.composition-pricing-plan[data-recommended="true"]';
-  const paper = value(getComputedStyle(element(".composition-pricing-plan")), "background");
-  const ink = value(getComputedStyle(element(recommended)), "background");
-  checkLabel('.composition-pricing-feature[data-included="false"]', paper);
-  checkLabel(`${recommended} .composition-pricing-feature`, ink);
-  checkFocus(`${recommended} .composition-pricing-action`, ink);
-});
+it.each(themes)(
+  "preserves readable feature states on both light and recommended pricing plans in %s",
+  (theme) => {
+    document.documentElement.dataset["theme"] = theme;
+    document.body.innerHTML = renderToStaticMarkup(
+      <CompositionPreview slug="animated-pricing-comparison" />,
+    );
+    const recommended = '.composition-pricing-plan[data-recommended="true"]';
+    const paper = value(getComputedStyle(element(".composition-pricing-plan")), "background");
+    const ink = value(getComputedStyle(element(recommended)), "background");
+    checkLabel('.composition-pricing-feature[data-included="false"]', paper);
+    checkLabel(`${recommended} .composition-pricing-feature`, ink);
+    checkFocus(`${recommended} .composition-pricing-action`, ink);
+  },
+);
 
-it.each(playgroundContrasts)(
-  "keeps playground controls and %s preview labels legible",
-  (contrast) => {
+it.each(themes.flatMap((theme) => playgroundContrasts.map((contrast) => ({ contrast, theme }))))(
+  "keeps playground controls and $contrast preview labels legible in $theme",
+  ({ contrast, theme }) => {
+    document.documentElement.dataset["theme"] = theme;
     document.body.innerHTML = renderToStaticMarkup(
       <PlaygroundWorkbench
         initialState={parsePlaygroundState({ component: "filter-grid", contrast })}

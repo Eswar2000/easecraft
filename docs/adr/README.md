@@ -11,6 +11,7 @@ Architecture decision records (ADRs) capture implementation constraints that aff
 | [0003](0003-keep-runtime-styling-consumer-owned.md) | Keep runtime styling consumer-owned | Accepted |
 | [0004](0004-support-package-and-copy-source-delivery.md) | Support package and copy-source delivery | Accepted |
 | [0005](0005-separate-docs-hosting-and-package-releases.md) | Separate docs hosting and package releases | Accepted |
+| [0006](0006-share-css-variables-across-runtime-components.md) | Share CSS variables across runtime components | Accepted |
 
 ## Lifecycle
 

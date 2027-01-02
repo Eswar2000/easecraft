@@ -65,7 +65,16 @@ notify({
   {
     id: "colors",
     title: 'Your own look, in your own CSS, with contentClassName="toast"',
-    code: `.toast {
+    code: `/* Shared with the other components */
+:root {
+  --easecraft-color-surface: #faf5ff;
+  --easecraft-color-text: #2e1065;
+  --easecraft-color-border: #8b5cf6;
+  --easecraft-radius-surface: 12px;
+}
+
+/* Only these notices */
+.toast {
   --easecraft-toast-background: white;
   --easecraft-toast-foreground: black;
   --easecraft-toast-border: black;

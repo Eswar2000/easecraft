@@ -28,6 +28,49 @@ export function Example() {
 
 Every component includes reduced-motion behavior and keeps its semantic content available before animation enhancement.
 
+## Styling
+
+Easecraft ships no stylesheet and needs no theme provider. Style components with `className` and `style` props, the `data-easecraft-*` attributes, or CSS custom properties. Set the shared properties once to cover every component that reads them:
+
+```css
+:root {
+  --easecraft-color-surface: #18181b;
+  --easecraft-color-text: #fafafa;
+  --easecraft-color-border: #71717a;
+  --easecraft-color-accent: #a78bfa;
+  --easecraft-radius-surface: 12px;
+}
+```
+
+| Shared property | `MotionDialog` | `ToastStack` | `AnimatedTabs` | Default |
+| --- | --- | --- | --- | --- |
+| `--easecraft-color-surface` | `--easecraft-dialog-background` | `--easecraft-toast-background` | | `Canvas` |
+| `--easecraft-color-text` | `--easecraft-dialog-foreground` | `--easecraft-toast-foreground` | | `CanvasText` |
+| `--easecraft-color-border` | | `--easecraft-toast-border` | | `GrayText` |
+| `--easecraft-color-accent` | | | `--easecraft-tabs-indicator` | `currentColor` |
+| `--easecraft-radius-surface` | `--easecraft-dialog-radius` | `--easecraft-toast-radius` | | `6px` |
+
+A component's own property wins over the shared one. These have no shared property: `--easecraft-dialog-overlay`, `--easecraft-dialog-padding`, `--easecraft-toast-shadow` and `--easecraft-toast-padding`. Components missing from the table paint no surface, so your own classes style them.
+
+Custom properties inherit, so a theme is a selector of your choice:
+
+```css
+[data-theme="dark"] {
+  color-scheme: dark;
+  --easecraft-color-surface: #18181b;
+  --easecraft-color-text: #fafafa;
+}
+
+.billing {
+  --easecraft-color-accent: #b45309;
+}
+```
+
+- Set the surface and the text together, so they keep their contrast. Left alone, both follow `color-scheme`.
+- `MotionDialog` opens in `document.body`, outside a container such as `.billing`. Pass that container as `portalContainer`, or set the properties on `portalClassName`.
+- `style` props still win over every property.
+- The properties cover appearance only. Motion is set with `MotionProvider` tokens.
+
 ## Timelines
 
 Compose named steps while Easecraft owns scoping, cleanup, playback controls, and reduced-motion completion:
