@@ -5,7 +5,6 @@ import {
   forwardRef,
   isValidElement,
   useCallback,
-  useEffect,
   useRef,
   type ComponentPropsWithoutRef,
   type ComponentRef,
@@ -17,6 +16,7 @@ import {
 } from "react";
 import type { DistanceTokens, DurationTokens, EasingTokens, StaggerTokens } from "easecraft-tokens";
 
+import { useIsomorphicLayoutEffect } from "./motion-provider.js";
 import { useAnime, type AnimeSetup, type AnimeTargetElement } from "./use-anime.js";
 
 export type StaggerOrder = "forward" | "reverse";
@@ -103,7 +103,7 @@ function StaggerImplementation(
   const childSignature = getChildSignature(children);
   const onCompleteRef = useRef(onComplete);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 

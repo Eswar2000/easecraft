@@ -1,6 +1,8 @@
 import {
   createContext,
   useContext,
+  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -35,6 +37,13 @@ interface MotionContextValue {
 }
 
 const MotionContext = createContext<MotionContextValue | null>(null);
+
+/**
+ * Runs before the browser paints, so that nothing shows its final state before it starts to move.
+ * No effect runs on the server, but React 18 logs a warning there for layout effects.
+ */
+export const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 function getMediaQueryList(): MediaQueryList | undefined {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {

@@ -2,7 +2,6 @@ import {
   createElement,
   forwardRef,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   type ComponentPropsWithoutRef,
@@ -15,6 +14,7 @@ import {
 } from "react";
 import type { DurationTokens, EasingTokens } from "easecraft-tokens";
 
+import { useIsomorphicLayoutEffect } from "./motion-provider.js";
 import { useAnime, type AnimeSetup } from "./use-anime.js";
 
 const visuallyHiddenStyles: CSSProperties = {
@@ -96,7 +96,7 @@ function NumberTickerImplementation(
   const onCompleteRef = useRef(onComplete);
 
   // Only a new value starts a count. Written inline, these two are new on every render.
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     formatValueRef.current = formatValue;
     onCompleteRef.current = onComplete;
   }, [formatValue, onComplete]);

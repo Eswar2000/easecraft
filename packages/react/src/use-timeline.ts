@@ -5,10 +5,10 @@ import type {
   TargetsParam,
   TimelinePosition as AnimeTimelinePosition,
 } from "animejs";
-import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useMemo, useRef, type RefObject } from "react";
 import type { MotionTokens } from "easecraft-tokens";
 
-import { useMotionSnapshot } from "./motion-provider.js";
+import { useIsomorphicLayoutEffect, useMotionSnapshot } from "./motion-provider.js";
 import type { AnimeTargetElement } from "./use-anime.js";
 
 export type TimelinePosition = AnimeTimelinePosition;
@@ -82,7 +82,7 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
 
   reducedMotionRef.current = reducedMotion === true;
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
@@ -131,7 +131,7 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
     [pause, play, restart, reverse, seek],
   );
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;
 
     if (!root || reducedMotion === undefined) {
@@ -172,6 +172,9 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
 
       if (reducedMotion && autoplay) {
         timeline.complete();
+      } else if (autoplay && timeline.duration > 0) {
+        // Anime.js can skip the first frame, which would still show how the first step ends.
+        timeline.seek(0, true);
       }
     });
 

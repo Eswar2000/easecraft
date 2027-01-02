@@ -1,5 +1,5 @@
 import { act, cleanup, render } from "@testing-library/react";
-import { StrictMode, useEffect } from "react";
+import { StrictMode, useEffect, useLayoutEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultMotionTokens } from "easecraft-tokens";
@@ -66,6 +66,13 @@ function TimelineNode({ onControls, options, setup }: TimelineNodeProps) {
   );
 }
 
+/** As the last component, it runs right before the browser paints. */
+function BeforePaint({ run }: { readonly run: () => void }) {
+  useLayoutEffect(run);
+
+  return null;
+}
+
 interface HarnessProps extends TimelineNodeProps {
   readonly reducedMotion?: ReducedMotionMode;
 }
@@ -123,6 +130,23 @@ describe("useTimeline", () => {
     view.unmount();
 
     expect(setupCleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates the timeline before the browser paints", () => {
+    let timelinesBeforePaint = 0;
+
+    render(
+      <>
+        <Harness setup={() => undefined} />
+        <BeforePaint
+          run={() => {
+            timelinesBeforePaint = timelineModule.instances.length;
+          }}
+        />
+      </>,
+    );
+
+    expect(timelinesBeforePaint).toBe(1);
   });
 
   it("exposes stable controls that operate on the current timeline", () => {
