@@ -198,7 +198,7 @@ describe("useTimeline", () => {
     );
     const timeline = timelineModule.instances[0]?.timeline;
 
-    expect(timelineModule.instances[0]?.options).toEqual({ autoplay: false });
+    expect(timelineModule.instances[0]?.options).toMatchObject({ autoplay: false });
     expect(timeline?.complete).toHaveBeenCalledTimes(1);
 
     act(() => {
@@ -252,6 +252,22 @@ describe("useTimeline", () => {
 
     view.unmount();
     expect(secondCleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs on with a new callback, and calls the latest one when it is done", async () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const setup: TimelineSetup = () => undefined;
+    const view = render(<Harness options={{ onComplete: first }} setup={setup} />);
+
+    view.rerender(<Harness options={{ onComplete: latest }} setup={setup} />);
+    const options = timelineModule.instances[0]?.options as { readonly onComplete?: () => void };
+    options.onComplete?.();
+    await Promise.resolve();
+
+    expect(timelineModule.instances).toHaveLength(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledOnce();
   });
 
   it("ignores completion from a stale timeline after setup changes", async () => {

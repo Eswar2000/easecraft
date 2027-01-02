@@ -2,6 +2,7 @@ import {
   createElement,
   forwardRef,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   type ComponentPropsWithoutRef,
@@ -91,6 +92,15 @@ function NumberTickerImplementation(
   );
   const currentValueRef = useRef(from);
   const hasAnimatedRef = useRef(false);
+  const formatValueRef = useRef(formatValue);
+  const onCompleteRef = useRef(onComplete);
+
+  // Only a new value starts a count. Written inline, these two are new on every render.
+  useEffect(() => {
+    formatValueRef.current = formatValue;
+    onCompleteRef.current = onComplete;
+  }, [formatValue, onComplete]);
+
   const setupAnimation = useCallback<AnimeSetup<HTMLElement>>(
     ({ animate, reducedMotion, root, tokens }) => {
       if (root.localName !== hostTag) {
@@ -105,7 +115,7 @@ function NumberTickerImplementation(
 
       const writeValue = (nextValue: number) => {
         currentValueRef.current = nextValue;
-        visualValue.textContent = formatValue(nextValue);
+        visualValue.textContent = formatValueRef.current(nextValue);
       };
       const startValue = hasAnimatedRef.current ? currentValueRef.current : from;
       hasAnimatedRef.current = true;
@@ -117,7 +127,7 @@ function NumberTickerImplementation(
         !Number.isFinite(value)
       ) {
         writeValue(value);
-        onComplete?.(value);
+        onCompleteRef.current?.(value);
         return undefined;
       }
 
@@ -134,7 +144,7 @@ function NumberTickerImplementation(
         ease: resolvedEasing,
         onComplete: () => {
           writeValue(value);
-          onComplete?.(value);
+          onCompleteRef.current?.(value);
         },
         onUpdate: () => {
           writeValue(counter.value);
@@ -144,7 +154,7 @@ function NumberTickerImplementation(
 
       return undefined;
     },
-    [delay, duration, easing, formatValue, from, hostTag, onComplete, value],
+    [delay, duration, easing, from, hostTag, value],
   );
   const rootRef = useAnime(setupAnimation);
   const mergedRef = useCallback(

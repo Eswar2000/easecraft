@@ -97,6 +97,39 @@ describe("NumberTicker", () => {
     expect(onComplete).toHaveBeenCalledWith(1000);
   });
 
+  it("counts on with a new callback and format, and calls back once for each value", () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const ticker = (onComplete: () => void, prefix: string) => (
+      <NumberTicker
+        formatOptions={{ maximumFractionDigits: 0 }}
+        onComplete={onComplete}
+        prefix={prefix}
+        value={1000}
+      />
+    );
+    const view = render(ticker(first, "$"));
+    const visualValue = view.container.querySelector<HTMLElement>("[data-easecraft-number-value]");
+    const [counter, parameters] = getAnimationCall();
+
+    view.rerender(ticker(latest, "€"));
+    counter.value = 412.4;
+    parameters.onUpdate();
+    expect(visualValue?.textContent).toBe("€412");
+
+    parameters.onComplete();
+    view.rerender(
+      ticker(() => {
+        latest();
+      }, "£"),
+    );
+
+    expect(visualValue?.textContent).toBe("£1,000");
+    expect(animateMock).toHaveBeenCalledOnce();
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledOnce();
+  });
+
   it("interrupts from the last painted value when the target changes rapidly", () => {
     const view = render(<NumberTicker from={0} value={100} />);
     const [firstCounter, firstParameters] = getAnimationCall();

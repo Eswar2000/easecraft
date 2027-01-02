@@ -222,7 +222,8 @@ function AnimatedTabsImplementation(
   const activeValue = activeRecord?.value;
   const activeIndex = activeRecord ? records.indexOf(activeRecord) : -1;
   const itemSignature = records.map((record) => record.tabId).join(" ");
-  const [focusedValue, setFocusedValue] = useState<string | undefined>(activeValue);
+  // Only while a tab has the focus. Otherwise the Tab key has to lead to the selected one.
+  const [focusedValue, setFocusedValue] = useState<string>();
   const rovingValue = getEnabledRecord(records, focusedValue)?.value ?? activeValue;
   const { reducedMotion, tokens } = useMotionConfig();
   const rootRef = useRef<HTMLElement>(null);
@@ -463,8 +464,10 @@ function AnimatedTabsImplementation(
           disabled: record.disabled,
           id: record.tabId,
           key: record.value,
+          onBlur: () => {
+            setFocusedValue(undefined);
+          },
           onClick: () => {
-            setFocusedValue(record.value);
             selectValue(record.value);
           },
           onFocus: () => {

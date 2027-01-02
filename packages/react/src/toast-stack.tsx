@@ -1,5 +1,5 @@
 import { animate } from "animejs/animation";
-import { createScope } from "animejs/scope";
+import { createScope, type Scope } from "animejs/scope";
 import * as Toast from "@radix-ui/react-toast";
 import {
   useCallback,
@@ -78,6 +78,11 @@ interface ItemPosition {
   readonly top: number;
 }
 
+interface MotionStyleSnapshot {
+  readonly opacity: string;
+  readonly transform: string;
+}
+
 interface ToastMotionLayerProps<Id extends ToastStackId> {
   readonly actionClassName: string | undefined;
   readonly closeClassName: string | undefined;
@@ -93,7 +98,6 @@ interface ToastMotionLayerProps<Id extends ToastStackId> {
   readonly onComplete: (id: string, state: ToastStackState) => void;
   readonly onDismiss: (id: string, reason: ToastStackDismissReason) => void;
   readonly onPauseChange: (id: Id, paused: boolean) => void;
-  readonly registerElement: (id: string, element: HTMLLIElement | null) => void;
   readonly state: ToastStackState;
   readonly toastClassName: string | undefined;
   readonly toastStyle: CSSProperties | undefined;
@@ -223,15 +227,36 @@ function resolveEasing(easing: ToastStackEasing, tokens: EasingTokens): string {
   return Object.hasOwn(tokens, easing) ? tokens[easing as keyof EasingTokens] : easing;
 }
 
-/** Scrolling moves a stack that is part of the page, but not a fixed one. Neither shows up here. */
+function getMotionStyle(element: HTMLElement): MotionStyleSnapshot {
+  return {
+    opacity: element.style.opacity,
+    transform: element.style.transform,
+  };
+}
+
+function applyMotionStyle(element: HTMLElement, snapshot: MotionStyleSnapshot) {
+  element.style.opacity = snapshot.opacity;
+  element.style.transform = snapshot.transform;
+}
+
+/** The place that the layout gives a toast. Scrolling, swipes and moves do not show up here. */
 function getLayoutPosition(element: HTMLElement, viewport: HTMLElement): ItemPosition {
-  const rect = element.getBoundingClientRect();
-  const viewportRect = viewport.getBoundingClientRect();
+  const inViewport = element.offsetParent === viewport;
 
   return {
-    left: rect.left - viewportRect.left + viewport.offsetLeft,
-    top: rect.top - viewportRect.top + viewport.offsetTop,
+    left: element.offsetLeft + (inViewport ? viewport.offsetLeft : 0),
+    top: element.offsetTop + (inViewport ? viewport.offsetTop : 0),
   };
+}
+
+/** How far a toast that is on its way still is from its place. */
+function getRemainingMove(element: HTMLElement): ItemPosition {
+  const [left = 0, top = 0] = element.style
+    .getPropertyValue("translate")
+    .split(" ")
+    .map((distance) => Number.parseFloat(distance) || 0);
+
+  return { left, top };
 }
 
 function ToastMotionLayer<Id extends ToastStackId>({
@@ -249,7 +274,6 @@ function ToastMotionLayer<Id extends ToastStackId>({
   onComplete,
   onDismiss,
   onPauseChange,
-  registerElement,
   state,
   toastClassName,
   toastStyle,
@@ -257,16 +281,9 @@ function ToastMotionLayer<Id extends ToastStackId>({
   const { reducedMotion, tokens } = useMotionConfig();
   const [toastElement, setToastElement] = useState<HTMLLIElement | null>(null);
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
+  const authoredStyleRef = useRef<MotionStyleSnapshot | null>(null);
   const reasonRef = useRef<ToastStackDismissReason | null>(null);
   const id = serializeId(item.id);
-
-  useLayoutEffect(() => {
-    registerElement(id, toastElement);
-
-    return () => {
-      registerElement(id, null);
-    };
-  }, [id, registerElement, toastElement]);
 
   // Radix moves the focus to the stack when someone closes a toast, but not when it is swiped away or
   // taken out of the items. Only Chrome reports focus that disappears with its element.
@@ -283,31 +300,54 @@ function ToastMotionLayer<Id extends ToastStackId>({
       return undefined;
     }
 
+    authoredStyleRef.current ??= getMotionStyle(contentElement);
+    const authoredStyle = authoredStyleRef.current;
+
     if (reducedMotion) {
+      applyMotionStyle(contentElement, authoredStyle);
       onComplete(id, state);
       return undefined;
     }
 
     const scope = createScope({ root: toastElement });
     const entering = state === "entering";
+    const interrupted =
+      contentElement.style.opacity !== authoredStyle.opacity ||
+      contentElement.style.transform !== authoredStyle.transform;
     const resolvedDuration = resolveDuration(entering ? duration : exitDuration, tokens.duration);
     const resolvedDistance = resolveDistance(distance, tokens.distance);
     const resolvedEasing = resolveEasing(entering ? easing : exitEasing, tokens.easing);
+    let completed = false;
 
     scope.add(() => {
       animate(contentElement, {
         duration: resolvedDuration,
         ease: resolvedEasing,
         onComplete: () => {
+          completed = true;
           onComplete(id, state);
         },
-        opacity: entering ? [0, 1] : 0,
-        x: entering ? [resolvedDistance, 0] : resolvedDistance,
+        opacity: entering ? (interrupted ? 1 : [0, 1]) : 0,
+        x: entering ? (interrupted ? 0 : [resolvedDistance, 0]) : resolvedDistance,
       });
     });
 
     return () => {
+      const interruptedStyle = getMotionStyle(contentElement);
       scope.revert();
+
+      if (completed) {
+        applyMotionStyle(contentElement, authoredStyle);
+        return;
+      }
+
+      // Closed while it was still coming in, it leaves from where it is.
+      applyMotionStyle(contentElement, interruptedStyle);
+      queueMicrotask(() => {
+        if (!contentElement.isConnected) {
+          applyMotionStyle(contentElement, authoredStyle);
+        }
+      });
     };
   }, [
     distance,
@@ -443,8 +483,8 @@ export function ToastStack<Id extends ToastStackId = string>({
   const syncedLimitRef = useRef(limit);
   const dismissedIdsRef = useRef(new Set<string>());
   const requestedDismissIdsRef = useRef(new Set<string>());
-  const itemElementsRef = useRef(new Map<string, HTMLLIElement>());
   const positionsRef = useRef(new Map<string, ItemPosition>());
+  const movesRef = useRef(new Map<string, Scope>());
   const pausedRef = useRef(false);
   const viewportRef = useRef<HTMLOListElement>(null);
   const [providerKey, setProviderKey] = useState(0);
@@ -509,7 +549,8 @@ export function ToastStack<Id extends ToastStackId = string>({
         );
       });
       positionsRef.current.delete(id);
-      itemElementsRef.current.delete(id);
+      movesRef.current.get(id)?.revert();
+      movesRef.current.delete(id);
     }
   }, []);
 
@@ -534,78 +575,78 @@ export function ToastStack<Id extends ToastStackId = string>({
     onDismiss(record.item.id, reason);
   }
 
-  function registerElement(id: string, element: HTMLLIElement | null) {
-    if (element) {
-      itemElementsRef.current.set(id, element);
-    } else {
-      itemElementsRef.current.delete(id);
-    }
-  }
-
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
 
     if (!viewport) {
-      return undefined;
+      return;
     }
 
-    const currentPositions = new Map<string, ItemPosition>();
-    const moving: { element: HTMLElement; x: number; y: number }[] = [];
+    const moves = movesRef.current;
+    const positions = new Map<string, ItemPosition>();
+    let offsetAbove: ItemPosition = { left: 0, top: 0 };
 
-    records.forEach((record) => {
-      const element = itemElementsRef.current.get(record.id);
+    viewport.querySelectorAll<HTMLElement>("[data-easecraft-toast]").forEach((element) => {
+      const id = element.dataset["easecraftToastId"] ?? "";
+      const position = getLayoutPosition(element, viewport);
+      const previousPosition = positionsRef.current.get(id);
+      positions.set(id, position);
 
-      if (!element) {
+      if (reducedMotion) {
+        moves.get(id)?.revert();
+        moves.delete(id);
         return;
       }
 
-      const currentPosition = getLayoutPosition(element, viewport);
-      const previousPosition = positionsRef.current.get(record.id);
-      currentPositions.set(record.id, currentPosition);
+      const remaining = getRemainingMove(element);
+      // A new one comes in below those that are still on their way, and not on top of them.
+      const offset = previousPosition
+        ? {
+            left: remaining.left + previousPosition.left - position.left,
+            top: remaining.top + previousPosition.top - position.top,
+          }
+        : offsetAbove;
+      // Positions are whole numbers, so a single pixel is rounding and not a move. Without one, a
+      // toast that is still on its way just carries on.
+      const moved =
+        Math.abs(offset.left - remaining.left) > 1 || Math.abs(offset.top - remaining.top) > 1;
+      offsetAbove = moved ? offset : remaining;
 
-      if (record.state === "present" && previousPosition) {
-        const x = previousPosition.left - currentPosition.left;
-        const y = previousPosition.top - currentPosition.top;
-        const content = element.querySelector<HTMLElement>("[data-easecraft-toast-content]");
-
-        // Offsets are whole numbers, so less than a pixel is rounding and not a move.
-        if (content && (Math.abs(x) >= 1 || Math.abs(y) >= 1)) {
-          moving.push({ element: content, x, y });
-        }
+      if (!moved) {
+        return;
       }
-    });
 
-    positionsRef.current = currentPositions;
+      moves.get(id)?.revert();
 
-    if (moving.length === 0 || reducedMotion) {
-      return undefined;
-    }
-
-    const root = moving[0]?.element;
-
-    if (!root) {
-      return undefined;
-    }
-
-    const scope = createScope({ root });
-    const resolvedDuration = resolveDuration(reflowDuration, tokens.duration);
-    const resolvedEasing = resolveEasing(reflowEasing, tokens.easing);
-
-    scope.add(() => {
-      moving.forEach(({ element, x, y }) => {
+      const scope = createScope({ root: element });
+      moves.set(id, scope);
+      scope.add(() => {
+        // Not a transform, because swiping uses that one, and not the content, which comes and goes.
         animate(element, {
-          duration: resolvedDuration,
-          ease: resolvedEasing,
-          x: [x, 0],
-          y: [y, 0],
+          duration: resolveDuration(reflowDuration, tokens.duration),
+          ease: resolveEasing(reflowEasing, tokens.easing),
+          onComplete: () => {
+            moves.delete(id);
+            scope.revert();
+          },
+          translate: [`${offset.left.toString()}px ${offset.top.toString()}px`, "0px 0px"],
         });
       });
     });
 
-    return () => {
-      scope.revert();
-    };
+    positionsRef.current = positions;
   }, [records, reducedMotion, reflowDuration, reflowEasing, tokens]);
+
+  useLayoutEffect(() => {
+    const moves = movesRef.current;
+
+    return () => {
+      moves.forEach((scope) => {
+        scope.revert();
+      });
+      moves.clear();
+    };
+  }, []);
 
   return (
     <Toast.Provider
@@ -636,7 +677,6 @@ export function ToastStack<Id extends ToastStackId = string>({
             pausedRef.current = paused;
             onPauseChange?.(id, paused);
           }}
-          registerElement={registerElement}
           state={record.state}
           toastClassName={toastClassName}
           toastStyle={toastStyle}

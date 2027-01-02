@@ -47,9 +47,34 @@ describe("Stagger", () => {
       delay: staggerDelay,
       duration: 300,
       ease: "out(3)",
+      onComplete: expect.any(Function) as unknown,
       opacity: [0, 1],
       y: [12, 0],
     });
+  });
+
+  it("runs on with a new callback, and calls the latest one when it is done", () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const sequence = (onComplete: () => void) => (
+      <Stagger onComplete={onComplete}>
+        <span>Alpha</span>
+      </Stagger>
+    );
+    const view = render(sequence(first));
+    const [, motion] = animateMock.mock.calls[0] as [Element[], { onComplete: () => void }];
+
+    view.rerender(sequence(latest));
+    motion.onComplete();
+    view.rerender(
+      sequence(() => {
+        latest();
+      }),
+    );
+
+    expect(animateMock).toHaveBeenCalledOnce();
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledOnce();
   });
 
   it("caps the stagger span and starts reverse order from the last child", () => {
@@ -68,8 +93,6 @@ describe("Stagger", () => {
   });
 
   it("resolves provider overrides and controlled animation properties", () => {
-    const onComplete = vi.fn();
-
     render(
       <MotionProvider
         tokens={{
@@ -86,7 +109,6 @@ describe("Stagger", () => {
           easing="emphasized"
           interval="relaxed"
           maxDelay="slow"
-          onComplete={onComplete}
           preset="rise"
         >
           <span>One</span>
@@ -101,7 +123,7 @@ describe("Stagger", () => {
       delay: staggerDelay,
       duration: 900,
       ease: "out(7)",
-      onComplete,
+      onComplete: expect.any(Function) as unknown,
       y: [32, 0],
     });
   });

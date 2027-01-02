@@ -142,8 +142,16 @@ type PanelAction =
 
 interface MotionStyleSnapshot {
   readonly height: string;
+  readonly marginBottom: string;
+  readonly marginTop: string;
   readonly opacity: string;
   readonly overflow: string;
+}
+
+interface PanelBox {
+  readonly height: number;
+  readonly marginBottom: number;
+  readonly marginTop: number;
 }
 
 interface AnimatedAccordionPanelProps {
@@ -259,6 +267,8 @@ function resolveEasing(easing: AnimatedAccordionEasing, tokens: EasingTokens): s
 function getMotionStyle(element: HTMLElement): MotionStyleSnapshot {
   return {
     height: element.style.height,
+    marginBottom: element.style.marginBottom,
+    marginTop: element.style.marginTop,
     opacity: element.style.opacity,
     overflow: element.style.overflow,
   };
@@ -266,8 +276,71 @@ function getMotionStyle(element: HTMLElement): MotionStyleSnapshot {
 
 function applyMotionStyle(element: HTMLElement, snapshot: MotionStyleSnapshot) {
   element.style.height = snapshot.height;
+  element.style.marginBottom = snapshot.marginBottom;
+  element.style.marginTop = snapshot.marginTop;
   element.style.opacity = snapshot.opacity;
   element.style.overflow = snapshot.overflow;
+}
+
+function toPixels(value: string): number {
+  return Number.parseFloat(value) || 0;
+}
+
+/** The space above the panel, and between its edges and the body inside it. */
+function getPanelGaps(content: HTMLElement, body: HTMLElement) {
+  const { bottom, top } = content.getBoundingClientRect();
+  const bodyRect = body.getBoundingClientRect();
+  const heading = content.previousElementSibling?.getBoundingClientRect();
+
+  return {
+    above: heading ? top - heading.bottom : 0,
+    end: bottom - bodyRect.bottom,
+    start: bodyRect.top - top,
+  };
+}
+
+/**
+ * The height and margins with which a clipped panel takes the same room as when it is closed, and
+ * as when it is open. Clipping keeps margins inside that otherwise collapse with those around the
+ * panel, so the height alone would make everything jump by their size.
+ */
+function measurePanel(
+  content: HTMLElement,
+  body: HTMLElement,
+): { readonly closed: PanelBox; readonly open: PanelBox } {
+  const heading = content.previousElementSibling;
+  const headingMargin = heading ? toPixels(getComputedStyle(heading).marginBottom) : 0;
+  const style = getComputedStyle(content);
+  const height = toPixels(style.height) || body.scrollHeight;
+  const marginBottom = toPixels(style.marginBottom);
+  const marginTop = toPixels(style.marginTop);
+  const resting = getPanelGaps(content, body);
+
+  content.style.overflow = "hidden";
+  content.style.marginTop = "0";
+
+  const clipped = getPanelGaps(content, body);
+  const innerMarginTop = clipped.start - resting.start;
+  const innerMarginBottom = clipped.end - resting.end;
+  const closedGap = Math.max(0, clipped.above);
+  const openGap = resting.above - innerMarginTop;
+
+  return {
+    // Right below the heading, whose margin it hands on to what follows.
+    closed: {
+      height: 0,
+      marginBottom: Math.min(closedGap, headingMargin),
+      marginTop: -closedGap,
+    },
+    open: {
+      height: height + innerMarginTop,
+      marginBottom:
+        innerMarginBottom > 0
+          ? Math.max(marginBottom, innerMarginBottom)
+          : marginBottom + innerMarginBottom,
+      marginTop: openGap > clipped.above ? marginTop - innerMarginTop : openGap - clipped.above,
+    },
+  };
 }
 
 function AnimatedAccordionPanel({
@@ -347,11 +420,20 @@ function AnimatedAccordionPanel({
     }
 
     const opening = machine.state === "opening";
-    const measuredHeight = body.scrollHeight;
-    const currentHeight = content.getBoundingClientRect().height || measuredHeight;
+    const currentStyle = getMotionStyle(content);
     const interrupted =
-      content.style.height !== authoredStyle.height ||
-      content.style.opacity !== authoredStyle.opacity;
+      currentStyle.height !== authoredStyle.height ||
+      currentStyle.opacity !== authoredStyle.opacity;
+
+    // Measured at rest, and not with the height of a motion that is being interrupted.
+    applyMotionStyle(content, authoredStyle);
+    const { closed, open: opened } = measurePanel(content, body);
+    applyMotionStyle(content, currentStyle);
+
+    const from = opening ? closed : opened;
+    const to = opening ? opened : closed;
+    const tween = (property: keyof PanelBox) =>
+      interrupted ? to[property] : [from[property], to[property]];
     const scope = createScope({ root: content });
     const resolvedDuration = resolveDuration(opening ? duration : exitDuration, tokens.duration);
     const resolvedEasing = resolveEasing(opening ? easing : exitEasing, tokens.easing);
@@ -361,7 +443,9 @@ function AnimatedAccordionPanel({
       animate(content, {
         duration: resolvedDuration,
         ease: resolvedEasing,
-        height: opening ? (interrupted ? measuredHeight : [0, measuredHeight]) : [currentHeight, 0],
+        height: tween("height"),
+        marginBottom: tween("marginBottom"),
+        marginTop: tween("marginTop"),
         onComplete: complete,
         opacity: opening ? (interrupted ? 1 : [0, 1]) : 0,
       });

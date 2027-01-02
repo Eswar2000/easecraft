@@ -255,6 +255,39 @@ describe("AnimatedTabs", () => {
     expect(document.activeElement).toBe(activityTab);
   });
 
+  it("leads the Tab key to the focused tab, and to the selected one when none has the focus", () => {
+    const view = renderTabs({ activationMode: "manual" });
+    const overviewTab = view.getByRole("tab", { name: "Overview" });
+    const activityTab = view.getByRole("tab", { name: "Activity" });
+
+    overviewTab.focus();
+    fireEvent.keyDown(overviewTab, { key: "ArrowRight" });
+    expect([overviewTab.tabIndex, activityTab.tabIndex]).toEqual([-1, 0]);
+
+    fireEvent.blur(activityTab);
+    expect([overviewTab.tabIndex, activityTab.tabIndex]).toEqual([0, -1]);
+  });
+
+  it("leads the Tab key to a tab that was selected from outside", () => {
+    const controlledTabs = (value: string) => (
+      <AnimatedTabs
+        aria-label="Project views"
+        getLabel={(tab: TabItem) => tab.label}
+        getValue={(tab: TabItem) => tab.value}
+        items={tabs}
+        value={value}
+      >
+        {(tab) => tab.panel}
+      </AnimatedTabs>
+    );
+    const view = render(controlledTabs("overview"));
+
+    view.rerender(controlledTabs("activity"));
+
+    expect(view.getByRole("tab", { name: "Overview" }).tabIndex).toBe(-1);
+    expect(view.getByRole("tab", { name: "Activity" }).tabIndex).toBe(0);
+  });
+
   it("stops at the first and last enabled tabs when looping is disabled", () => {
     const view = renderTabs({ loop: false });
     const overviewTab = view.getByRole("tab", { name: "Overview" });

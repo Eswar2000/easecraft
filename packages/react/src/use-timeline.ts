@@ -77,9 +77,14 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
   const timelineRef = useRef<AnimeTimeline>(null);
   const timelineGenerationRef = useRef(0);
   const reducedMotionRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
   const { reducedMotion, tokens } = useMotionSnapshot();
 
   reducedMotionRef.current = reducedMotion === true;
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   const pause = useCallback(() => {
     timelineRef.current?.pause();
@@ -143,22 +148,18 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
     scope.add(() => {
       timeline = createTimeline({
         autoplay: reducedMotion ? false : autoplay,
-        ...(onComplete
-          ? {
-              onComplete: () => {
-                const completedTimeline = timeline;
+        onComplete: () => {
+          const completedTimeline = timeline;
 
-                queueMicrotask(() => {
-                  if (
-                    timelineGenerationRef.current === generation &&
-                    timelineRef.current === completedTimeline
-                  ) {
-                    onComplete();
-                  }
-                });
-              },
+          queueMicrotask(() => {
+            if (
+              timelineGenerationRef.current === generation &&
+              timelineRef.current === completedTimeline
+            ) {
+              onCompleteRef.current?.();
             }
-          : {}),
+          });
+        },
       });
       timelineRef.current = timeline;
       setupCleanup = setup({
@@ -182,7 +183,7 @@ export function useTimeline<ElementType extends AnimeTargetElement = HTMLDivElem
       setupCleanup?.();
       scope.revert();
     };
-  }, [autoplay, onComplete, reducedMotion, setup, tokens]);
+  }, [autoplay, reducedMotion, setup, tokens]);
 
   return { controls, rootRef };
 }
