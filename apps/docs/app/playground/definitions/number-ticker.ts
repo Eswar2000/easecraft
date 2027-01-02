@@ -75,7 +75,7 @@ export const numberTicker = define({
   groups: [
     { fields: ["from", "value", "prefix", "suffix", "decimals", "locale"], title: "Number" },
     { fields: ["duration", "delay", "easing"], title: "Timing" },
-    { fields: ["announce"], folded: true, title: "Screen readers" },
+    { fields: ["announce"], title: "Screen readers" },
   ],
   example: ({ decimals }) => ({
     props: [

@@ -1,10 +1,11 @@
 "use client";
 
+import { AnimatedAccordion } from "easecraft";
 import { Plus, RotateCcw, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { Switch } from "../design-system/switch";
-import type { Group } from "./definitions/definition";
+import type { Definition, Group } from "./definitions/definition";
 import { ease, easings } from "./easing";
 import {
   getStandard,
@@ -550,29 +551,86 @@ function Setting({ changed, field, name, onChange, settings }: SettingProps) {
   );
 }
 
-export function SettingsGroup({
+const getTitle = ({ title }: Group) => title;
+
+/** The settings in their groups. One is always open, and opening another one closes it. */
+export function SettingsGroups({
   changed,
   fields,
-  group,
+  groups,
   onChange,
   settings,
 }: {
   readonly changed: ReadonlySet<string>;
   /** Those that do something at the moment. */
   readonly fields: FieldMap;
-  readonly group: Group;
+  readonly groups: Definition["groups"];
   readonly onChange: ChangeSetting;
   readonly settings: Settings;
 }) {
-  const count = group.fields.filter((name) => changed.has(name) && fields[name]).length;
+  const root = useRef<HTMLDivElement>(null);
+  const switched = useRef(false);
+
+  // A group moves up when one above it closes. It stops where its heading is still in view, so that
+  // people see it from its start.
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver(() => {
+      const group = root.current?.querySelector<HTMLElement>(':scope > [data-state="open"]');
+      const opening = group?.querySelector('[data-easecraft-state="opening"]');
+
+      // Without motion, everything is in its place at once. Later on, people scroll as they like.
+      if (group && (opening ?? switched.current)) {
+        const panel = group.offsetParent;
+
+        if (panel) {
+          panel.scrollTop = Math.min(panel.scrollTop, group.offsetTop);
+        }
+
+        // On a low phone the panel does not scroll, but the page does.
+        group.querySelector("h3")?.scrollIntoView({ behavior: "instant", block: "nearest" });
+      }
+
+      switched.current = false;
+    });
+
+    for (const group of root.current?.children ?? []) {
+      observer.observe(group);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
 
   return (
-    <details className="bench-group" open={!group.folded}>
-      <summary>
-        <h3>{group.title}</h3> {count > 0 && <span>{count} changed</span>}
-      </summary>
-      <div className="bench-group-settings">
-        {group.fields.map((name) => {
+    <AnimatedAccordion
+      bodyClassName="bench-group-settings"
+      className="bench-groups"
+      collapsible={false}
+      defaultValue={groups[0].title}
+      getLabel={({ fields: names, title }) => {
+        const count = names.filter((name) => changed.has(name) && fields[name]).length;
+
+        return (
+          <>
+            {title} {count > 0 && <span className="bench-group-count">{count} changed</span>}
+          </>
+        );
+      }}
+      getValue={getTitle}
+      itemClassName="bench-group"
+      items={groups}
+      ref={root}
+      onValueChange={() => {
+        switched.current = true;
+      }}
+    >
+      {(group) =>
+        group.fields.map((name) => {
           const field = fields[name];
 
           return field ? (
@@ -585,8 +643,8 @@ export function SettingsGroup({
               onChange={onChange}
             />
           ) : null;
-        })}
-      </div>
-    </details>
+        })
+      }
+    </AnimatedAccordion>
   );
 }

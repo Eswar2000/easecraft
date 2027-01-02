@@ -12,8 +12,6 @@ import type { Child, Element, List, Prop } from "../printer";
 /** A heading in the settings, and the fields under it. */
 export interface Group<Name extends string = string> {
   readonly fields: readonly Name[];
-  /** Closed at first, for what few people need. */
-  readonly folded?: boolean;
   readonly title: string;
 }
 
@@ -67,7 +65,8 @@ export interface Definition<
   Values extends Settings = SettingsOf<Fields>,
 > {
   readonly fields: Fields;
-  readonly groups: readonly Group<Name>[];
+  /** One of them is always open. To begin with, it is the first. */
+  readonly groups: readonly [Group<Name>, ...Group<Name>[]];
   example(settings: Values): Example;
   /** The fields that do nothing with these settings. They are left out everywhere. */
   idle?(settings: Values): readonly Name[];
@@ -75,6 +74,7 @@ export interface Definition<
   settle?(settings: Values): Partial<Values>;
   tracks(settings: Values, facts: StageFacts): readonly Track[];
 }
+
 /** Keeps the exact types of the fields, so stages and code know their settings. */
 export function define<Fields extends FieldMap>(
   definition: Definition<Fields>,

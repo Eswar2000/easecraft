@@ -20,6 +20,8 @@
 }
 
 .bench {
+  --settings: 20.5rem;
+
   display: grid;
   width: 100%;
   min-height: 0;
@@ -29,7 +31,7 @@
     "band band band" auto
     "settings stage code" minmax(0, 1fr)
     "settings timing code" auto
-    / 20.5rem minmax(0, 1fr) minmax(24rem, 30%);
+    / var(--settings) minmax(0, 1fr) minmax(24rem, 30%);
 }
 
 .bench :is(h1, h2, h3, p) {
@@ -103,13 +105,19 @@
   text-transform: none;
 }
 
-/* Settings */
+/* Settings. They are as wide with a scrollbar as without, because it comes and goes as groups open.
+   It lies on their padding, so nothing moves aside for it. */
 
 .bench-settings {
   position: relative;
   grid-area: settings;
-  overflow-y: auto;
+  overflow: hidden auto;
   border-right: var(--rule-frame);
+  overflow-anchor: none;
+}
+
+.bench-groups {
+  width: calc(var(--settings) - 1px);
 }
 
 .bench-group {
@@ -117,48 +125,11 @@
 }
 
 /* The heading stays while its settings pass under it. */
-.bench-group > summary {
+.bench-group h3 {
   position: sticky;
   z-index: 1;
   top: 0;
-  display: flex;
-  min-height: 3rem;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-1) var(--space-5);
   background: var(--color-page);
-  cursor: pointer;
-  list-style: none;
-}
-
-.bench-group > summary::-webkit-details-marker {
-  display: none;
-}
-
-.bench-group > summary::after {
-  margin-left: auto;
-  color: var(--color-accent-text);
-  font-family: var(--font-mono);
-  font-size: 1.25rem;
-  line-height: 1;
-  content: "+";
-}
-
-.bench-group[open] > summary::after {
-  content: "\2212";
-}
-
-@media (hover: hover) {
-  .bench-group > summary:hover {
-    background: var(--color-hover-quiet);
-  }
-}
-
-.bench-group > summary:focus-visible {
-  outline-offset: -5px;
-}
-
-.bench-group h3 {
   font-family: var(--font-display);
   font-size: 1.1875rem;
   font-weight: var(--weight-display);
@@ -166,10 +137,54 @@
   line-height: var(--leading-heading);
 }
 
-.bench-group > summary span {
+.bench-group [data-easecraft-accordion-trigger] {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-5);
+  border: 0;
+  background: none;
+  letter-spacing: inherit;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .bench-group [data-easecraft-accordion-trigger]:hover {
+    background: var(--color-hover-quiet);
+  }
+}
+
+/* A sign means that pressing the heading does something. The open group can only be closed by
+   opening another one, so its heading has none, and does not light up under the pointer. */
+.bench-group [data-easecraft-accordion-indicator] {
+  margin-left: auto;
   color: var(--color-accent-text);
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: opacity var(--duration-fast) ease-out;
+}
+
+.bench-group [data-easecraft-accordion-indicator]::before {
+  content: "+";
+}
+
+.bench-group [aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.bench-group [aria-disabled="true"] [data-easecraft-accordion-indicator] {
+  opacity: 0;
+}
+
+.bench-group-count {
+  color: var(--color-accent-text);
+  font-family: var(--font-body);
   font-size: var(--text-supporting);
   font-weight: var(--weight-strong);
+  letter-spacing: 0;
 }
 
 .bench-group-settings {
@@ -972,12 +987,14 @@ textarea.bench-input {
 
 @media (max-width: 74.99em) {
   .bench {
+    --settings: 20rem;
+
     grid-template:
       "band band" auto
       "views stage" auto
       "panel stage" minmax(0, 1fr)
       "panel timing" auto
-      / 20rem minmax(0, 1fr);
+      / var(--settings) minmax(0, 1fr);
   }
 
   .bench-views {
@@ -1116,6 +1133,11 @@ textarea.bench-input {
 
   .bench-settings {
     border-right: 0;
+    scrollbar-gutter: stable;
+  }
+
+  .bench-groups {
+    width: auto;
   }
 
   /* The switch above already says it. */

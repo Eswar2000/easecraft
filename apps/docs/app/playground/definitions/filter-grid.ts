@@ -120,7 +120,7 @@ export const filterGrid = define({
     { fields: ["filter", "columns", "gap", "empty"], title: "Grid" },
     { fields: ["stagger", "maxDelay", "order"], title: "Taking turns" },
     { fields: ["preset", "duration", "distance", "easing"], title: "Coming in" },
-    { fields: ["exitDuration", "exitEasing", "reorderEasing"], folded: true, title: "Leaving" },
+    { fields: ["exitDuration", "exitEasing", "reorderEasing"], title: "Leaving" },
   ],
   idle: (settings) => (settings.preset === "fade" ? ["distance"] : []),
   example: ({ columns, filter, gap }) => ({

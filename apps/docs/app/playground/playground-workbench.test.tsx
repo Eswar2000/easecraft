@@ -37,6 +37,10 @@ beforeEach(() => {
     value: { ready: Promise.resolve(), status: "loaded" },
   });
   Object.defineProperty(Element.prototype, "scrollTo", { configurable: true, value: vi.fn() });
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
   copied.mockReset().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
@@ -50,6 +54,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, "fonts");
   Reflect.deleteProperty(navigator, "clipboard");
   Reflect.deleteProperty(Element.prototype, "scrollTo");
+  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
 });
@@ -77,6 +82,10 @@ function open(
     stage: region("Stage"),
     type: (name: string, value: string) => {
       fireEvent.change(region("Settings").getByRole("textbox", { name }), { target: { value } });
+    },
+    /** Opens a group of settings, which closes the one before. */
+    unfold: (title: string) => {
+      fireEvent.click(region("Settings").getByRole("button", { name: title }));
     },
     view,
   };
@@ -154,8 +163,71 @@ describe("settings", () => {
     );
   });
 
+  it("have one group open at a time, and never none", () => {
+    const { settings, unfold } = open("text-reveal", { duration: 500, reducedMotion: true });
+    const opened = () =>
+      settings
+        .getAllByRole("button", { expanded: true })
+        .map(({ textContent }) => textContent.trim());
+    expect(opened()).toEqual(["Content"]);
+
+    // Closed groups say as well that something in them was changed.
+    unfold("Timing 1 changed");
+    expect(opened()).toEqual(["Timing 1 changed"]);
+    expect(settings.queryByRole("textbox", { name: "Text" })).toBeNull();
+
+    unfold("Timing 1 changed");
+    expect(opened()).toEqual(["Timing 1 changed"]);
+    expect(settings.getByRole("slider", { name: "Duration" })).toBeTruthy();
+  });
+
+  it.each([
+    ["as it moves", {}, 2],
+    ["at once without motion", { reducedMotion: true }, 1],
+  ])("open from their start %s, and can be scrolled after that", async (_, changes, steps) => {
+    let resize: () => void = () => undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        readonly notify: () => void;
+        constructor(notify: () => void) {
+          this.notify = notify;
+        }
+        disconnect() {
+          return undefined;
+        }
+        observe(target: Element) {
+          if (target.matches(".bench-group")) {
+            resize = this.notify;
+          }
+        }
+      },
+    );
+    const { unfold, view } = open("staggered-list", changes);
+    const panel = view.container.querySelector<HTMLElement>(".bench-settings");
+    const group = view.container.querySelectorAll<HTMLElement>(".bench-group")[1];
+    if (!panel || !group) throw new Error("Missing the groups");
+    // The group above it has closed, and is only a heading now.
+    Object.defineProperties(group, { offsetParent: { value: panel }, offsetTop: { value: 48 } });
+    unfold("Taking turns");
+
+    for (let step = 0; step < steps; step += 1) {
+      panel.scrollTop = 300;
+      resize();
+      expect(panel.scrollTop).toBe(48);
+    }
+
+    await waitFor(() => {
+      expect(group.querySelector('[data-easecraft-state="open"]')).toBeTruthy();
+    });
+    panel.scrollTop = 300;
+    resize();
+    expect(panel.scrollTop).toBe(300);
+  });
+
   it("let a number be typed digit by digit, and only correct it at the end", () => {
-    const { code, settings } = open("text-reveal");
+    const { code, settings, unfold } = open("text-reveal");
+    unfold("Timing");
     const input = settings.getByRole<HTMLInputElement>("spinbutton", { name: "Duration" });
     fireEvent.change(input, { target: { value: "5" } });
     expect(input.value).toBe("5");
@@ -261,7 +333,8 @@ describe("the stage", () => {
   );
 
   it("opens the dialog for Replay, but not for a setting, and gives the focus back", async () => {
-    const { press, stage, view } = open("motion-dialog");
+    const { press, stage, unfold, view } = open("motion-dialog");
+    unfold("Behavior");
     press("Bottom");
     expect(view.queryByRole("dialog")).toBeNull();
 
@@ -348,7 +421,7 @@ describe("the stage", () => {
     vi.stubGlobal("matchMedia", (query: string) =>
       Object.assign(new EventTarget(), { matches: query.includes("reduced-motion") }),
     );
-    const timing = open("text-reveal", {}).region("Timing");
+    const timing = open("text-reveal", {}).region("Timing chart");
 
     expect(timing.getByText("Your system asks for less motion, so nothing moves.")).toBeTruthy();
     expect(timing.getByText("at once")).toBeTruthy();
@@ -373,7 +446,8 @@ it("shows the settings beside the stage when the timing was chosen below it", ()
 
 describe("links and copies", () => {
   it("keep the address and the last session up to date, and open both again", () => {
-    const { press, shared, view } = open("staggered-list", {});
+    const { press, shared, unfold, view } = open("staggered-list", {});
+    unfold("Taking turns");
     expect(window.location.search).toBe("");
 
     press("Last to first");
@@ -404,6 +478,7 @@ describe("links and copies", () => {
 
   it("do not take anything along to another component", () => {
     const list = open("staggered-list", {});
+    list.unfold("Taking turns");
     list.press("Last to first");
     list.view.unmount();
     window.history.replaceState(null, "", "/playground?v=1&component=filter-grid");

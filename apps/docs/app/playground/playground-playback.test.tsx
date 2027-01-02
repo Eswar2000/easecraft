@@ -51,6 +51,11 @@ function open<Slug extends ComponentSlug>(slug: Slug) {
     slide: (name: string, value: number) => {
       fireEvent.change(view.getByRole("slider", { name }), { target: { value } });
     },
+    /** Opens a group of settings, which closes the one before. */
+    unfold: (title: string) => {
+      const settings = within(view.getByRole("region", { name: "Settings" }));
+      fireEvent.click(settings.getByRole("button", { name: title }));
+    },
     view,
     wait: () => {
       act(() => {
@@ -62,8 +67,9 @@ function open<Slug extends ComponentSlug>(slug: Slug) {
 
 describe("playback", () => {
   it("plays once when a slider comes to rest, while the code follows at once", () => {
-    const { seen, slide, view, wait } = open("text-reveal");
+    const { seen, slide, unfold, view, wait } = open("text-reveal");
     const { renders } = stage;
+    unfold("Timing");
     slide("Duration", 400);
     slide("Duration", 480);
     expect(stage.renders).toBe(renders);
@@ -77,7 +83,8 @@ describe("playback", () => {
   });
 
   it("does not play for what cannot be seen in motion", () => {
-    const { press, seen, slide, view, wait } = open("staggered-list");
+    const { press, seen, slide, unfold, view, wait } = open("staggered-list");
+    unfold("Leaving");
     slide("Exit duration", 400);
     wait();
     expect(seen().motion.exitDuration).toBe(400);
@@ -85,6 +92,7 @@ describe("playback", () => {
     press("Copy source");
     press("Ink");
     press("Phone");
+    unfold("Content");
     fireEvent.change(view.getByRole("textbox", { name: "Title of item 1" }), {
       target: { value: "Plot" },
     });
@@ -94,7 +102,8 @@ describe("playback", () => {
   });
 
   it("replays what is set at this moment, and says that someone asked for it", () => {
-    const { press, seen, slide } = open("motion-dialog");
+    const { press, seen, slide, unfold } = open("motion-dialog");
+    unfold("Opening");
     slide("Duration", 640);
     press("Replay");
 
@@ -103,9 +112,10 @@ describe("playback", () => {
   });
 
   it("resets the settings, but not how someone looks at them", () => {
-    const { press, seen, slide, view, wait } = open("scroll-reveal");
+    const { press, seen, slide, unfold, view, wait } = open("scroll-reveal");
     press("Phone");
     press("Token overrides");
+    unfold("Trigger");
     slide("Threshold", 0.8);
     fireEvent.click(view.getByRole("checkbox", { name: "Reduce motion" }));
     wait();

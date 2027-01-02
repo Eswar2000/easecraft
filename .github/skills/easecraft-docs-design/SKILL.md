@@ -53,6 +53,7 @@ Use for the Next.js App Router application in `apps/docs`: discovery, component 
 
 - To add a component, write a definition and a stage, and enter both in the `index` files. The typecheck fails until they are there. The tests cover a new definition by themselves: each setting has to change the code, survive a link, and compile at both ends of its range.
 - A setting names the public prop it sets, what the component does without that prop (`standard` or `token`), and whether changing it plays the motion again (`plays`). Put settings that do nothing next to others into `idle`, which hides them and keeps them out of the code. Never add a setting for something the component does not offer.
+- The groups of settings are an Animated Accordion with exactly one open, which is the first one to begin with. So put what people need first into that one. Closed groups say how many of their settings were changed.
 - Settings, code and timing follow every change at once. The stage follows when changes have stopped for a moment. Do not key a stage on its settings: key only what has to play again, on `take.count`.
 - Links leave out what is at its default, so the defaults are part of the contract, and a test pins them. Give a setting `aliases` when its old words in links need a new meaning.
 - Generated code only sets what differs from what the component does by itself, and has to match Prettier's output. The panel shows it in short lines, and copying gives the usual 80 columns.

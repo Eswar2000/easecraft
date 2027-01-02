@@ -17,7 +17,7 @@ import {
 
 import { Switch } from "../design-system/switch";
 import { CodePanel } from "./code-panel";
-import { Segmented, SettingsGroup, type ChangeSetting } from "./controls";
+import { Segmented, SettingsGroups, type ChangeSetting } from "./controls";
 import { CopyButton } from "./copy-button";
 import type { StageFacts } from "./definitions/definition";
 import type { FieldValue } from "./fields";
@@ -308,16 +308,13 @@ function Panels({
 
       <section aria-labelledby={`${id}-settings`} className="bench-settings">
         <h2 id={`${id}-settings`}>Settings</h2>
-        {definition.groups.map((group) => (
-          <SettingsGroup
-            changed={changed}
-            fields={fields}
-            group={group}
-            key={group.title}
-            settings={settings}
-            onChange={changeSetting}
-          />
-        ))}
+        <SettingsGroups
+          changed={changed}
+          fields={fields}
+          groups={definition.groups}
+          settings={settings}
+          onChange={changeSetting}
+        />
       </section>
 
       <section aria-labelledby={`${id}-stage`} className="bench-stage">
@@ -368,9 +365,9 @@ function Panels({
         />
       </section>
 
-      <section aria-labelledby={`${id}-timing`} className="bench-timing">
+      <section aria-label="Timing chart" className="bench-timing">
         <div className="bench-timing-head">
-          <h2 id={`${id}-timing`}>Timing</h2>
+          <h2>Timing</h2>
           <Switch
             checked={slowMotion}
             disabled={still}

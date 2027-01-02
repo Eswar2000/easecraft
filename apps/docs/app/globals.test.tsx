@@ -213,13 +213,14 @@ it.each(viewFields.contrast.options)(
     const code = value(getComputedStyle(element(".bench-code")), "background");
     const stage = value(getComputedStyle(element(".bench-canvas")), "--color-surface-secondary");
     checkLabel(".bench-hint", page);
-    checkLabel(".bench-group > summary span", page);
+    checkLabel(".bench-group-count", page);
     checkLabel(".bench-chart li p span", page);
     checkLabel(".bench-source pre", code);
     checkLabel(".bench-code-note", code);
     checkLabel(".bench-grid-count", stage);
     checkLabel(".bench-grid-cells small", stage);
     checkFocus(".bench-range input", page);
+    checkFocus('.bench-group [aria-expanded="false"]', page);
     checkFocus(".bench-code .doc-button", code);
     checkFocus('.bench-canvas .doc-segmented [aria-pressed="false"]', stage);
   },

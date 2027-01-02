@@ -125,7 +125,6 @@ export const toastStack = define({
     { fields: ["duration", "distance", "easing"], title: "Coming in" },
     {
       fields: ["exitDuration", "exitEasing", "reflowDuration", "reflowEasing"],
-      folded: true,
       title: "Leaving",
     },
   ],
