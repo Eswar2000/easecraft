@@ -16,9 +16,11 @@ const primary = [
 function setViewport(width: number, reducedMotion = true) {
   const viewport = Object.assign(new EventTarget(), { matches: width <= 1040 });
   const motion = Object.assign(new EventTarget(), { matches: reducedMotion });
+  const colorScheme = Object.assign(new EventTarget(), { matches: false });
   vi.stubGlobal("matchMedia", (query: string) => {
     if (query === "(max-width: 1040px)") return viewport;
     if (query === "(prefers-reduced-motion: reduce)") return motion;
+    if (query === "(prefers-color-scheme: dark)") return colorScheme;
     throw new Error(`Unexpected media query: ${query}`);
   });
 
@@ -49,6 +51,13 @@ describe("SiteHeader", () => {
     ).toEqual(primary);
     expect(view.queryByRole("button", { name: /menu/i })).toBeNull();
     expect(within(nav).getByRole("link", { current: "page" }).textContent).toBe("Components");
+  });
+
+  it.each([1280, 390])("offers the theme beside the navigation at %ipx", (width) => {
+    setViewport(width);
+    const view = render(<SiteHeader page="playground" />);
+
+    expect(view.getByRole("combobox", { name: "Theme" }).closest("nav")).toBeNull();
   });
 
   it.each([

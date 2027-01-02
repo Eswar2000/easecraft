@@ -71,7 +71,15 @@ const keepButton = useRef<HTMLButtonElement>(null);
   {
     id: "colors",
     title: "Your own colors, in your own CSS",
-    code: `.sheet {
+    code: `/* Shared with the other components */
+:root {
+  --easecraft-color-surface: #faf5ff;
+  --easecraft-color-text: #2e1065;
+  --easecraft-radius-surface: 12px;
+}
+
+/* Only this dialog */
+.sheet {
   --easecraft-dialog-background: white;
   --easecraft-dialog-foreground: black;
   --easecraft-dialog-padding: 2rem;

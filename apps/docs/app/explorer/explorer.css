@@ -96,7 +96,7 @@
   --color-focus: var(--color-focus-inverse);
 
   color: var(--color-text-inverse);
-  background: var(--color-surface-inverse);
+  background: var(--color-band);
 }
 
 /* The border is for forced colors, which drop the band. */

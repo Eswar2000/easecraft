@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { SiteHeader } from "../site-header";
 import { PlaygroundWorkbench } from "./playground-workbench";
+import { StyleContract } from "./style-contract";
 
 export const metadata: Metadata = {
   title: "Motion Playground | Easecraft",
@@ -23,6 +24,7 @@ export default function PlaygroundPage() {
         </section>
 
         <PlaygroundWorkbench />
+        <StyleContract />
       </main>
     </div>
   );

@@ -40,7 +40,9 @@ The docs look like a motion timing sheet: ink on paper, square, ruled and typogr
 - Read semantic roles (`--color-surface`, `--text-section`), not palette names or raw values. `design-system.test.tsx` fails on a solid color outside `tokens.css`, a token nothing reads, or a pairing below WCAG AA. Add new pairings to `contrastPairs` in `tokens.ts`.
 - Take transition durations from `--duration-fast` and `--duration-instant`, which `layout.tsx` sets from `easecraft-tokens`. Do not define a second set of timings.
 - Load typefaces from `fonts/` with `next/font/local`. `next/font/google` makes every build depend on network access, and a remote CSS `@import` is silently dropped by the build. The same test file rejects both.
-- Keep tokens and any theme variants scoped to the docs application. The root layout declares a light color scheme; do not imply a theme switcher exists.
+- Keep tokens and themes inside the docs application. Light is the first block of `tokens.css`; Dark is the `:root[data-theme="dark"]` block, which sets only the roles that differ. The palette is the same in both. To add a theme, add a block and its name to `themes` in [`theme/theme.ts`](../../../apps/docs/app/theme/theme.ts).
+- Give a new color role a Dark value, and use the role that says what the surface does: `--color-action` and `--color-selected` turn light in Dark and take `--color-text-action`, while code and bands stay dark and take `--color-text-inverse`.
+- A surface painted in a fixed brand color, such as the playground's ink canvas, takes `data-theme="light"`, which restores the Light roles inside it. Text in that scope must set its own color, because an inherited one comes from outside.
 - Make hover, pressed, selected, disabled, error and focus states distinguishable without relying on color alone, and check them on `/design-system`.
 
 ## Migrating a page

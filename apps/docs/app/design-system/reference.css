@@ -61,12 +61,14 @@
 }
 
 .reference-swatches code,
+.reference-swatches li > span:not([aria-hidden]),
 .reference-rows code {
   font-size: var(--text-label);
   line-height: var(--leading-control);
 }
 
-.reference-swatches code + code,
+.reference-swatches code + span,
+.reference-swatches span + span,
 .reference-rows code + code {
   color: var(--color-text-muted);
 }

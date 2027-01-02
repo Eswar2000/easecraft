@@ -146,7 +146,7 @@
 }
 
 .doc-button-primary {
-  color: var(--color-text-inverse);
+  color: var(--color-text-action);
   background: var(--color-action);
 }
 
@@ -165,7 +165,7 @@
 }
 
 .doc-button[aria-pressed="true"] {
-  color: var(--color-text-inverse);
+  color: var(--color-text-action);
   background: var(--color-selected);
 }
 
@@ -186,7 +186,7 @@
 .doc-button[data-success="true"],
 .doc-page .composition-copy-button[data-success="true"] {
   border-color: var(--color-success);
-  color: var(--color-text-inverse);
+  color: var(--color-text-action);
   background: var(--color-success);
 }
 
@@ -254,7 +254,7 @@
 .doc-page
   :is(.composition-delivery-tabs, .composition-package-managers)
   button[aria-pressed="true"] {
-  color: var(--color-text-inverse);
+  color: var(--color-text-action);
   background: var(--color-selected);
 }
 
@@ -556,7 +556,7 @@
 
 .doc-page .composition-command-block .composition-copy-button {
   position: static;
-  border-color: var(--color-surface);
+  border-color: var(--color-text-inverse);
 }
 
 .doc-page .composition-command-panel p {

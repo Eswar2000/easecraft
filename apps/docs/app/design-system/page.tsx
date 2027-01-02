@@ -6,7 +6,14 @@ import type { CSSProperties, ReactNode } from "react";
 import { TextRevealDemo } from "../components/text-reveal/text-reveal-demo";
 import { SiteHeader } from "../site-header";
 import "./reference.css";
-import { contrastPairs, contrastRatio, parseTokenGroups, resolveToken } from "./tokens";
+import { themes, type Theme } from "../theme/theme";
+import {
+  contrastPairs,
+  contrastRatio,
+  parseThemeTokens,
+  parseTokenGroups,
+  resolveToken,
+} from "./tokens";
 
 export const metadata: Metadata = {
   title: "Design system | Easecraft",
@@ -16,13 +23,16 @@ export const metadata: Metadata = {
 
 const readStyles = (path: string) => readFileSync(join(process.cwd(), "app", path), "utf8");
 
-const groups = parseTokenGroups(readStyles("design-system/tokens.css"));
-const values = new Map(
-  groups.flatMap(({ tokens }) => tokens).map(({ name, value }) => [name, value]),
-);
-const resolve = (name: string) => resolveToken(values, `var(${name})`);
+const tokenStyles = readStyles("design-system/tokens.css");
+const groups = parseTokenGroups(tokenStyles);
+const values = {
+  light: parseThemeTokens(tokenStyles, "light"),
+  dark: parseThemeTokens(tokenStyles, "dark"),
+} satisfies Record<Theme, unknown>;
+const resolve = (name: string, theme: Theme = "light") =>
+  resolveToken(values[theme], `var(${name})`);
 const withPrefix = (...prefixes: readonly string[]) =>
-  [...values.keys()].filter((name) => prefixes.some((prefix) => name.startsWith(prefix)));
+  [...values.light.keys()].filter((name) => prefixes.some((prefix) => name.startsWith(prefix)));
 
 /* Show pointer and keyboard states side by side by re-targeting the real rules, not copying them. */
 const forcedStateStyles = ["globals.css", "design-system/patterns.css"]
@@ -40,6 +50,10 @@ const cssVariables = (variables: Readonly<Record<`--${string}`, string>>) =>
 
 const principles = [
   ["The page is paper", "Ruled grid appears only on a stage, where something moves."],
+  [
+    "Dark is its own palette",
+    "Surfaces lighten as they rise. Yellow deepens to an olive that light type can sit on, and filled controls turn light. Code stays dark in both.",
+  ],
   [
     "Rule weight is hierarchy",
     "A heavy rule opens a section, a fine rule frames an object, a pale rule separates rows.",
@@ -263,7 +277,11 @@ export default function DesignSystemPage() {
                   {tokens.map(({ name }) => (
                     <li key={name} style={cssVariables({ "--swatch": `var(${name})` })}>
                       <code>{name}</code>
-                      <code>{resolve(name)}</code>
+                      {themes.map((theme) => (
+                        <span key={theme}>
+                          {theme} <code>{resolve(name, theme)}</code>
+                        </span>
+                      ))}
                     </li>
                   ))}
                 </ul>
@@ -271,7 +289,10 @@ export default function DesignSystemPage() {
             ))}
           <div aria-labelledby="contrast-title" className="doc-table-wrap" role="group">
             <h3 id="contrast-title">Contrast</h3>
-            <p>Type holds at least 4.5:1. Control edges, focus rings and marks hold 3:1.</p>
+            <p>
+              Type holds at least 4.5:1. Control edges, focus rings and marks hold 3:1. Each chip
+              gives Light first, then Dark.
+            </p>
             <table className="doc-table">
               <thead>
                 <tr>
@@ -297,7 +318,7 @@ export default function DesignSystemPage() {
                             ...(minimum === 3
                               ? {
                                   borderColor: `var(${foreground})`,
-                                  ...(background === "--color-surface-inverse" && {
+                                  ...(/-(?:surface-inverse|band)$/u.test(background) && {
                                     color: "var(--color-text-inverse)",
                                   }),
                                 }
@@ -306,7 +327,14 @@ export default function DesignSystemPage() {
                           title={background}
                         >
                           {background.replace("--color-", "")}{" "}
-                          {contrastRatio(resolve(foreground), resolve(background)).toFixed(1)}
+                          {themes
+                            .map((theme) =>
+                              contrastRatio(
+                                resolve(foreground, theme),
+                                resolve(background, theme),
+                              ).toFixed(1),
+                            )
+                            .join(" / ")}
                         </span>
                       ))}
                     </td>

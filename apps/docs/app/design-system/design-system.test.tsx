@@ -4,7 +4,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 
 import DesignSystemPage from "./page";
-import { contrastPairs, contrastRatio, parseTokenGroups, resolveToken } from "./tokens";
+import { themePageColors, themes } from "../theme/theme";
+import {
+  contrastPairs,
+  contrastRatio,
+  parseThemeTokens,
+  parseTokenGroups,
+  resolveToken,
+} from "./tokens";
 
 const app = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(resolve(app, path), "utf8");
@@ -12,10 +19,9 @@ const stylesheets = readdirSync(app, { encoding: "utf8", recursive: true })
   .filter((path) => path.endsWith(".css"))
   .map((path) => ({ css: read(path).replace(/\/\*[\s\S]*?\*\//gu, ""), path }));
 
-const groups = parseTokenGroups(read("design-system/tokens.css"));
-const values = new Map(
-  groups.flatMap(({ tokens }) => tokens).map(({ name, value }) => [name, value]),
-);
+const tokens = read("design-system/tokens.css");
+const groups = parseTokenGroups(tokens);
+const values = parseThemeTokens(tokens, "light");
 
 it("defines only tokens that styles read", () => {
   // The reference page displays every token, so it does not count as a reader.
@@ -48,10 +54,26 @@ it("loads fonts only from this repository, so builds work offline", () => {
   ).toEqual([]);
 });
 
-it.each(contrastPairs)(
-  "holds $minimum:1 for $foreground on each background it is used with",
-  ({ backgrounds, foreground, minimum }) => {
-    const color = (name: string) => resolveToken(values, `var(${name})`);
+it("changes the page in the dark theme and adds no token that only dark has", () => {
+  const dark = parseThemeTokens(tokens, "dark");
+
+  expect([...dark.keys()].filter((name) => !values.has(name))).toEqual([]);
+  expect(resolveToken(dark, "var(--color-page)")).not.toBe(
+    resolveToken(values, "var(--color-page)"),
+  );
+});
+
+it.each(themes)("paints the browser around the %s page in the page's own color", (theme) => {
+  expect(resolveToken(parseThemeTokens(tokens, theme), "var(--color-page)")).toBe(
+    themePageColors[theme],
+  );
+});
+
+it.each(themes.flatMap((theme) => contrastPairs.map((pair) => ({ ...pair, theme }))))(
+  "holds $minimum:1 in $theme for $foreground on each background it is used with",
+  ({ backgrounds, foreground, minimum, theme }) => {
+    const themeValues = parseThemeTokens(tokens, theme);
+    const color = (name: string) => resolveToken(themeValues, `var(${name})`);
 
     for (const background of backgrounds) {
       expect(

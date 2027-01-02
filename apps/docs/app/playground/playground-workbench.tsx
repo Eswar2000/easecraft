@@ -1523,7 +1523,13 @@ export function PlaygroundWorkbench({
           </div>
         </div>
 
-        <div className="playground-canvas" data-contrast={state.contrast}>
+        {/* Paper is the page's own color, so it follows the site's theme. Ink and signal are fixed
+            brand colors, which the light values are made for. */}
+        <div
+          className="playground-canvas"
+          data-contrast={state.contrast}
+          data-theme={state.contrast === "paper" ? undefined : "light"}
+        >
           <div
             className="playground-viewport"
             data-component={state.component}

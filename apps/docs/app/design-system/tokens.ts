@@ -1,3 +1,5 @@
+import type { Theme } from "../theme/theme";
+
 /** Reads tokens.css, so the reference page and the tests describe shipped values, not a copy. */
 
 export interface Token {
@@ -11,9 +13,16 @@ export interface TokenGroup {
   readonly tokens: readonly Token[];
 }
 
-/** Each comment in the first `:root` block opens a group: "Title. Optional note." */
+function parseDeclarations(css: string): readonly Token[] {
+  return [...css.matchAll(/(--[\w-]+):\s*([^;]+);/gu)].map(([, name = "", value = ""]) => ({
+    name,
+    value: value.replace(/\s+/gu, " "),
+  }));
+}
+
+/** Each comment in the first block, which is Light, opens a group: "Title. Optional note." */
 export function parseTokenGroups(css: string): readonly TokenGroup[] {
-  const root = /:root \{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? "";
+  const root = /:root,\n\[data-theme="light"\] \{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? "";
 
   return root
     .split("/*")
@@ -26,11 +35,23 @@ export function parseTokenGroups(css: string): readonly TokenGroup[] {
       return {
         note: text.slice(title.length + 1).trim(),
         title,
-        tokens: [...declarations.matchAll(/(--[\w-]+):\s*([^;]+);/gu)].map(
-          ([, name = "", value = ""]) => ({ name, value: value.replace(/\s+/gu, " ") }),
-        ),
+        tokens: parseDeclarations(declarations),
       };
     });
+}
+
+/** Every token's value in one theme: Light's, with that theme's own block over them. */
+export function parseThemeTokens(css: string, theme: Theme): ReadonlyMap<string, string> {
+  const overrides = new RegExp(`:root\\[data-theme="${theme}"\\] \\{([\\s\\S]*?)\\n\\}`, "u").exec(
+    css,
+  );
+
+  return new Map(
+    [
+      ...parseTokenGroups(css).flatMap(({ tokens }) => tokens),
+      ...parseDeclarations(overrides?.[1] ?? ""),
+    ].map(({ name, value }) => [name, value]),
+  );
 }
 
 /** Follows `var()` references between tokens. Unknown names stay as written. */
@@ -63,6 +84,7 @@ export const contrastPairs = [
       "--color-page",
       "--color-surface",
       "--color-surface-secondary",
+      "--color-surface-raised",
       "--color-hover",
       "--color-hover-quiet",
       "--color-active",
@@ -72,7 +94,13 @@ export const contrastPairs = [
   },
   {
     foreground: "--color-text-secondary",
-    backgrounds: ["--color-page", "--color-surface", "--color-hover-quiet", "--color-highlight"],
+    backgrounds: [
+      "--color-page",
+      "--color-surface",
+      "--color-surface-raised",
+      "--color-hover-quiet",
+      "--color-highlight",
+    ],
     minimum: 4.5,
   },
   {
@@ -81,18 +109,19 @@ export const contrastPairs = [
       "--color-page",
       "--color-surface",
       "--color-surface-secondary",
+      "--color-surface-raised",
       "--color-surface-disabled",
     ],
     minimum: 4.5,
   },
   {
     foreground: "--color-text-inverse",
-    backgrounds: [
-      "--color-surface-inverse",
-      "--color-action",
-      "--color-selected",
-      "--color-success",
-    ],
+    backgrounds: ["--color-surface-inverse", "--color-band"],
+    minimum: 4.5,
+  },
+  {
+    foreground: "--color-text-action",
+    backgrounds: ["--color-action", "--color-selected", "--color-success"],
     minimum: 4.5,
   },
   {
@@ -103,6 +132,11 @@ export const contrastPairs = [
   {
     foreground: "--color-accent-text",
     backgrounds: ["--color-page", "--color-surface"],
+    minimum: 4.5,
+  },
+  {
+    foreground: "--color-accent-text-inverse",
+    backgrounds: ["--color-surface-inverse"],
     minimum: 4.5,
   },
   {
@@ -119,12 +153,18 @@ export const contrastPairs = [
   },
   {
     foreground: "--color-focus",
-    backgrounds: ["--color-page", "--color-surface", "--color-surface-secondary"],
+    backgrounds: [
+      "--color-page",
+      "--color-surface",
+      "--color-surface-secondary",
+      "--color-surface-raised",
+    ],
     minimum: 3,
   },
+  { foreground: "--color-band", backgrounds: ["--color-page"], minimum: 3 },
   {
     foreground: "--color-focus-inverse",
-    backgrounds: ["--color-surface-inverse"],
+    backgrounds: ["--color-surface-inverse", "--color-band"],
     minimum: 3,
   },
   {

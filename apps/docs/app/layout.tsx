@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { defaultMotionTokens } from "easecraft-tokens";
 import type { CSSProperties, ReactNode } from "react";
@@ -7,6 +7,7 @@ import "./fonts/fallbacks.css";
 import "./design-system/tokens.css";
 import "./globals.css";
 import "./design-system/patterns.css";
+import { themeScript } from "./theme/theme";
 
 // Self-hosted, so builds need no network. Sources and licenses are in fonts/README.md.
 const display = localFont({
@@ -44,11 +45,6 @@ export const metadata: Metadata = {
   description: "Accessible motion primitives and animated React components.",
 };
 
-export const viewport: Viewport = {
-  colorScheme: "light",
-  themeColor: "#f5f5f0",
-};
-
 type RootLayoutProps = Readonly<{
   children: ReactNode;
 }>;
@@ -59,7 +55,12 @@ export default function RootLayout({ children }: RootLayoutProps) {
       lang="en"
       className={`${display.variable} ${body.variable} ${mono.variable}`}
       style={motionProperties}
+      // The script below adds the theme's attributes before React starts.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>{children}</body>
     </html>
   );
