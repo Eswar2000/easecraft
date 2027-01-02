@@ -356,6 +356,97 @@ describe("StaggeredList", () => {
     ]);
   });
 
+  describe("when some items leave and others arrive", () => {
+    const renderButton = (project: Project) => <button type="button">{project.name}</button>;
+    const renderList = (...ids: number[]) => (
+      <StaggeredList
+        getKey={getProjectKey}
+        items={projects.filter(({ id }) => ids.includes(id)).map((project) => ({ ...project }))}
+      >
+        {renderButton}
+      </StaggeredList>
+    );
+    const getItem = (name: string) => {
+      const item = Array.from(document.querySelectorAll("li")).find(
+        ({ textContent }) => textContent === name,
+      );
+
+      if (!item) {
+        throw new Error(`Expected the item ${name}`);
+      }
+
+      return item;
+    };
+    const getAnimated = () =>
+      animateMock.mock.calls.map(([targets]) =>
+        [targets as HTMLElement | HTMLElement[]].flat().map(({ textContent }) => textContent),
+      );
+    const showFirstTwo = () => {
+      const view = render(renderList(1, 2));
+      act(() => {
+        getAnimationParameters(0).onComplete?.();
+      });
+      animateMock.mockClear();
+
+      return view;
+    };
+
+    it("lets the new ones in once the others have gone, and only once", () => {
+      const view = showFirstTwo();
+      view.rerender(renderList(2, 3, 4));
+      // The same keys again are no change, even on new objects.
+      view.rerender(renderList(2, 3, 4));
+      expect(getAnimated()).toEqual([["Alpha"], ["Alpha"]]);
+      expect(getItem("Gamma").dataset["state"]).toBe("entering");
+      expect(getItem("Gamma").style.display).toBe("none");
+
+      act(() => {
+        getAnimationParameters(1).onComplete?.();
+      });
+      expect(view.queryByText("Alpha")).toBeNull();
+      expect(getItem("Gamma").style.display).toBe("");
+      expect(getAnimated().slice(2)).toEqual([["Gamma", "Delta"]]);
+    });
+
+    it("keeps none of them waiting for longer than the next change", () => {
+      const view = showFirstTwo();
+      view.rerender(renderList(2, 3, 4));
+      view.rerender(renderList(3, 5));
+
+      expect(view.queryByText("Delta")).toBeNull();
+      expect(getItem("Gamma").style.display).toBe("");
+      expect(getItem("Epsilon").style.display).toBe("none");
+    });
+
+    it("moves focus past those that are still waiting", () => {
+      const view = render(renderList(1, 5));
+      view.getByRole("button", { name: "Alpha" }).focus();
+      view.rerender(renderList(2, 5));
+
+      expect(getItem("Beta").style.display).toBe("none");
+      expect(document.activeElement).toBe(view.getByRole("button", { name: "Epsilon" }));
+    });
+
+    it("lets interrupted ones go on from how they look", () => {
+      mockRows();
+      const view = showFirstTwo();
+      view.rerender(renderList(1, 2, 3));
+      getItem("Gamma").style.opacity = "0.4";
+      view.rerender(renderList(1, 2));
+      expect(animateMock).toHaveBeenLastCalledWith(
+        getItem("Gamma"),
+        expect.objectContaining({ duration: 72, opacity: [0.4, 0] }),
+      );
+
+      getItem("Gamma").style.opacity = "0.2";
+      view.rerender(renderList(1, 2, 3));
+      expect(animateMock).toHaveBeenLastCalledWith(
+        getItem("Gamma"),
+        expect.objectContaining({ duration: 300, opacity: [0.2, 1] }),
+      );
+    });
+  });
+
   it("ignores stale exit completion after an item rapidly re-enters", () => {
     const alpha = projects.slice(0, 1);
     const view = render(

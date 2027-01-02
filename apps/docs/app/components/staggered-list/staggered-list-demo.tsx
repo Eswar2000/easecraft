@@ -228,7 +228,7 @@ export function StaggeredListDemo() {
             </dt>
             <dd>
               The cyan part of each line is its wait when they all enter. Leaving takes turns in the
-              same way. Items wait only for others that enter or leave with them.
+              same way, and new items wait until it is over.
               <code>
                 {`interval:\u00a0"${intervalName}", order:\u00a0"${origin === "first" ? "forward" : "reverse"}", delay:\u00a0${arrivalDelay.toString()}`}
               </code>
@@ -240,8 +240,8 @@ export function StaggeredListDemo() {
             </dt>
             <dd>
               A leaving item holds its line until it has gone, and only then do the rest close up.
-              Interrupt that and the motion starts over from the latest list, so nothing is left
-              behind.
+              Interrupt that and the motion goes on from where it is to the latest list, so nothing
+              is left behind.
             </dd>
           </div>
         </dl>

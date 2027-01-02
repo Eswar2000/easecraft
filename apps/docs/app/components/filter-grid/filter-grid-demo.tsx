@@ -52,10 +52,10 @@ function LeavingNote() {
     </>
   ) : (
     <>
-      <dt>Those that leave go first</dt>
+      <dt>One thing at a time</dt>
       <dd>
-        Each keeps its place until it has gone. Then the rest close up, in the same order as before.
-        The count changes right away.
+        Letters that join come in first. Those that leave keep their place until they have gone, and
+        then the rest close up, in the same order as before. The count changes right away.
         <code>{'exitDuration:\u00a0"fast", duration:\u00a0"slow"'}</code>
       </dd>
     </>
