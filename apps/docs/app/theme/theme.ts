@@ -26,10 +26,10 @@ const darkQuery = "(prefers-color-scheme: dark)";
 
 /**
  * Runs in `<head>` before the first paint, so the page never shows the wrong theme. It repeats
- * readThemePreference and applyTheme below because no module has loaded yet; theme.test.ts holds
+ * readThemePreference and applyTheme below because no module has loaded yet; theme.test.tsx holds
  * the two to the same result.
  */
-export const themeScript = `(()=>{let p="system";try{const s=localStorage.getItem(${JSON.stringify(themeStorageKey)});if(${JSON.stringify(themes)}.includes(s))p=s}catch{}const t=p==="system"?matchMedia(${JSON.stringify(darkQuery)}).matches?"dark":"light":p;const d=document.documentElement.dataset;d.theme=t;d.themePreference=p;const m=document.createElement("meta");m.name="theme-color";m.content=${JSON.stringify(themePageColors)}[t];document.head.append(m)})()`;
+export const themeScript = `(()=>{let p="system";try{const s=localStorage.getItem("${themeStorageKey}");if("${themes.join(" ")}".split(" ").includes(s))p=s}catch{}const t=p==="system"?matchMedia("${darkQuery}").matches?"dark":"light":p;const d=document.documentElement.dataset;d.theme=t;d.themePreference=p;const m=document.createElement("meta");m.name="theme-color";m.content=({${themes.map((theme) => `${theme}:"${themePageColors[theme]}"`).join()}})[t];document.head.append(m)})()`;
 
 function isTheme(value: string | null): value is Theme {
   return themes.some((theme) => theme === value);
