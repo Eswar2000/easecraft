@@ -85,7 +85,7 @@ interface IndicatorGeometry {
 const selectedTabSelector = '[data-easecraft-tabs-trigger][aria-selected="true"]';
 
 const indicatorStyles: CSSProperties = {
-  background: "currentColor",
+  background: "var(--easecraft-tabs-indicator, var(--easecraft-color-accent, currentColor))",
   opacity: 0,
   pointerEvents: "none",
   position: "absolute",

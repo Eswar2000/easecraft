@@ -123,11 +123,11 @@ const defaultToastStyle: CSSProperties = {
 };
 
 const defaultContentStyle: CSSProperties = {
-  background: "var(--easecraft-toast-background, Canvas)",
-  border: "1px solid var(--easecraft-toast-border, GrayText)",
-  borderRadius: "var(--easecraft-toast-radius, 6px)",
+  background: "var(--easecraft-toast-background, var(--easecraft-color-surface, Canvas))",
+  border: "1px solid var(--easecraft-toast-border, var(--easecraft-color-border, GrayText))",
+  borderRadius: "var(--easecraft-toast-radius, var(--easecraft-radius-surface, 6px))",
   boxShadow: "var(--easecraft-toast-shadow, 0 8px 24px rgb(0 0 0 / 0.16))",
-  color: "var(--easecraft-toast-foreground, CanvasText)",
+  color: "var(--easecraft-toast-foreground, var(--easecraft-color-text, CanvasText))",
   display: "grid",
   gap: 8,
   padding: "var(--easecraft-toast-padding, 16px)",

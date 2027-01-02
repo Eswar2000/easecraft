@@ -115,9 +115,9 @@ const defaultPositionerStyle: CSSProperties = {
 };
 
 const defaultContentStyle: CSSProperties = {
-  background: "var(--easecraft-dialog-background, Canvas)",
-  borderRadius: "var(--easecraft-dialog-radius, 6px)",
-  color: "var(--easecraft-dialog-foreground, CanvasText)",
+  background: "var(--easecraft-dialog-background, var(--easecraft-color-surface, Canvas))",
+  borderRadius: "var(--easecraft-dialog-radius, var(--easecraft-radius-surface, 6px))",
+  color: "var(--easecraft-dialog-foreground, var(--easecraft-color-text, CanvasText))",
   maxHeight: "calc(100vh - 32px)",
   maxWidth: "32rem",
   overflow: "auto",
